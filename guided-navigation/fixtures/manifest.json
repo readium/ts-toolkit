@@ -850,6 +850,26 @@
     }
   },
   {
+    "id": "figure-caption-image-with-sibling-content",
+    "dir": "figure-caption-image-with-sibling-content",
+    "role": "image",
+    "description": "An image with no alt or title, in a figure with other content besides its <figcaption>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-caption-names-lone-image",
+    "dir": "figure-caption-names-lone-image",
+    "role": "image",
+    "description": "An image with no alt or title, alone in a figure with a <figcaption>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "figure-caption-noteref",
     "dir": "figure-caption-noteref",
     "role": "figure",

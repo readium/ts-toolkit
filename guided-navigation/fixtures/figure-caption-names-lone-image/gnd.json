@@ -1,0 +1,16 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["image"],
+      "imgref": "cat.png",
+      "name": "A cat face"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "A cat face"
+      }
+    }
+  ]
+}

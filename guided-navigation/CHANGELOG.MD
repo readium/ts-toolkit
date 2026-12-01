@@ -15,11 +15,13 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - An image with an empty `alt` is decorative even when it has a `title`
 - A table's first visible `<caption>` is its name, or its description when `aria-label` or `aria-labelledby` names the table ([HTML-AAM](https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation)). The caption stays a `caption` object
 - A name or description from `aria-labelledby`, `aria-describedby` or a caption takes all of its content, e.g. a glossref's term or a credit, instead of leaving out elements with a role of their own. Blocks in it are set apart by a space
+- An image with no `alt` or `title`, alone in a figure with a `<figcaption>`, is named by the figcaption ([HTML-AAM](https://www.w3.org/TR/html-aam-1.0/#img-element-accessible-name-computation)). The figcaption stays a `caption` object, as the figure itself isn't named by it
 
 ### Added
 
 - Fixtures for an image's `title`, `alt` with `title`, empty `alt` with `title`, `aria-description`, a dangling or empty `aria-describedby`, an `<svg>`'s `<title>` and `<desc>`, a figure described but not named, a figcaption holding a noteref or a glossref, and a table's `title`
 - Fixtures for a table caption holding a biblioref, a noteref, a glossref, an abbreviation, a link, a language switch or paragraphs, a hidden caption, and a caption alongside `aria-label` and `aria-describedby`
+- Fixtures for an image named by its figure's figcaption, and one that isn't because the figure holds other content
 
 ## [1.5.0] – 2026-11-24
 

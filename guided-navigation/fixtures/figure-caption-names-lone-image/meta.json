@@ -1,0 +1,12 @@
+{
+  "id": "figure-caption-names-lone-image",
+  "description": "An image with no alt or title, alone in a figure with a <figcaption>",
+  "role": "image",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#img-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

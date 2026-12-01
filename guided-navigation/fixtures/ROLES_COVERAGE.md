@@ -45,7 +45,7 @@ renaming, or removing a fixture.
 | `glossref` | `glossref-epub-type`, `glossref-role-aria`, `glossref-role-aria-mid-sentence`, `glossref-sole-content`, `glossref-target-in-glossary-role-aria`, `glossref-target-percent-encoded` |
 | `header` | `header-html-native` |
 | `heading` | `heading-html-native`, `heading-role-aria` |
-| `image` | `image-alt-and-title`, `image-alt-html-native`, `image-aria-description`, `image-describedby-dangling`, `image-describedby-empty-target`, `image-empty-alt-with-title`, `image-no-description`, `image-role-aria`, `image-svg-title-and-desc`, `image-title-only`, `language-alt-inherited`, `language-alt-own-lang`, `language-labelledby-target`, `language-labelledby-target-aria-label`, `language-labelledby-target-switches`, `language-labelledby-targets-case`, `language-labelledby-targets-differ`, `language-undeclared-description` |
+| `image` | `figure-caption-image-with-sibling-content`, `figure-caption-names-lone-image`, `image-alt-and-title`, `image-alt-html-native`, `image-aria-description`, `image-describedby-dangling`, `image-describedby-empty-target`, `image-empty-alt-with-title`, `image-no-description`, `image-role-aria`, `image-svg-title-and-desc`, `image-title-only`, `language-alt-inherited`, `language-alt-own-lang`, `language-labelledby-target`, `language-labelledby-target-aria-label`, `language-labelledby-target-switches`, `language-labelledby-targets-case`, `language-labelledby-targets-differ`, `language-undeclared-description` |
 | `index` | `index-epub-type`, `index-role-aria` |
 | `introduction` | `introduction-epub-type`, `introduction-role-aria` |
 | `landmarks` | `landmarks-epub-type` |
@@ -85,4 +85,4 @@ renaming, or removing a fixture.
 | `toc` | `toc-epub-type`, `toc-role-aria` |
 | `video` | `video-html-native`, `video-no-description` |
 
-290 fixtures across 77 roles.
+292 fixtures across 77 roles.

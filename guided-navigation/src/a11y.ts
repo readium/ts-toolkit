@@ -82,6 +82,18 @@ function labelText(nodes: Element[]): { text: string; language: string } | null 
   return normalized ? { text: normalized, language: sharedLanguage(languages) } : null;
 }
 
+// The figcaption of a figure holding nothing else but img, which it names (HTML-AAM 4.1.10).
+// "Nothing else" is approximated: the figure's text is the figcaption's, and it embeds nothing else.
+function loneImageCaption(img: Element): { text: string; language: string } | null {
+  const figure = img.closest("figure");
+  const figcaption = figure?.querySelector(":scope > figcaption");
+  if (!figure || !figcaption || nodeIsHidden(figcaption)) return null;
+  if (normalizedNodeText(figure).text !== normalizedNodeText(figcaption).text) return null;
+  const embedded = figure.querySelectorAll("img, svg, audio, video, object, iframe, embed, math");
+  if ([...embedded].some((e) => e !== img)) return null;
+  return labelText([figcaption]);
+}
+
 function attributeText(el: Element, attribute: string): string {
   return normalizeWhitespace(el.getAttribute(attribute) ?? "", true).trim();
 }
@@ -120,6 +132,12 @@ export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
     if (tagName === "img" && el.hasAttribute("alt")) {
       host = attributeText(el, "alt");
       decorative = !host;
+    } else if (tagName === "img" && !el.hasAttribute("title")) {
+      const captionText = loneImageCaption(el);
+      if (captionText) {
+        host = captionText.text;
+        hostLanguage = captionText.language;
+      }
     } else if (tagName === "svg") {
       const title = el.querySelector(":scope > title");
       if (title) host = normalizedNodeText(title).text;
