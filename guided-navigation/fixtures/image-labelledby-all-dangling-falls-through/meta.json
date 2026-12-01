@@ -1,0 +1,10 @@
+{
+  "id": "image-labelledby-all-dangling-falls-through",
+  "description": "Swift accessibility case: aria-labelledby with only dangling ids falls through to aria-label",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

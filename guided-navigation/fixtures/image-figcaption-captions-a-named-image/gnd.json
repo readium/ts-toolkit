@@ -1,0 +1,16 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "Alt text"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "The caption"
+      }
+    }
+  ]
+}

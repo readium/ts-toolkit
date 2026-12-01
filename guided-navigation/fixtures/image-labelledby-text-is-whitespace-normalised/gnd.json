@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "id": "lb-multiline",
+      "text": {
+        "plain": "Hello beautiful world"
+      }
+    },
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "Hello beautiful world"
+    }
+  ]
+}

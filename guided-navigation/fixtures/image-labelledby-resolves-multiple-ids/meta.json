@@ -1,0 +1,11 @@
+{
+  "id": "image-labelledby-resolves-multiple-ids",
+  "description": "Swift accessibility case: aria-labelledby joins its targets and skips dangling ids",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph",
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

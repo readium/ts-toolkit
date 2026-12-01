@@ -1,0 +1,17 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "id": "pr-describedby",
+      "text": {
+        "plain": "A ripe apple."
+      }
+    },
+    {
+      "role": ["image"],
+      "description": "A ripe apple.",
+      "imgref": "assets/apple.png",
+      "name": "Red apple"
+    }
+  ]
+}

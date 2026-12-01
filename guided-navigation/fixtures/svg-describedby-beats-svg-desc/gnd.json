@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "id": "svg-db",
+      "text": {
+        "plain": "From aria-describedby."
+      }
+    },
+    {
+      "role": ["image"],
+      "description": "From aria-describedby.",
+      "name": "Blue circle"
+    }
+  ]
+}

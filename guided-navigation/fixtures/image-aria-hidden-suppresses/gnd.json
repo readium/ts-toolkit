@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "text": {
+        "plain": "Before."
+      }
+    },
+    {
+      "role": ["paragraph"],
+      "text": {
+        "plain": "After."
+      }
+    }
+  ]
+}

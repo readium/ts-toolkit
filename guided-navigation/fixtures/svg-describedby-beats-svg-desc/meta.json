@@ -1,0 +1,11 @@
+{
+  "id": "svg-describedby-beats-svg-desc",
+  "description": "Swift accessibility case: aria-describedby beats the desc child",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph",
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

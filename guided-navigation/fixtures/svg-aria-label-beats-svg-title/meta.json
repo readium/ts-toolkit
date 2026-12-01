@@ -1,0 +1,10 @@
+{
+  "id": "svg-aria-label-beats-svg-title",
+  "description": "Swift accessibility case: aria-label beats the title child",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

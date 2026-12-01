@@ -1,0 +1,16 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "A tooltip"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "A red apple"
+      }
+    }
+  ]
+}

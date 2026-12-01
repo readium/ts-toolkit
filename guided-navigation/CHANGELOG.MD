@@ -16,12 +16,20 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - A table's first visible `<caption>` is its name, or its description when `aria-label` or `aria-labelledby` names the table ([HTML-AAM](https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation)). The caption stays a `caption` object
 - A name or description from `aria-labelledby`, `aria-describedby` or a caption takes all of its content, e.g. a glossref's term or a credit, instead of leaving out elements with a role of their own. Blocks in it are set apart by a space
 - An image with no `alt` or `title`, alone in a figure with a `<figcaption>`, is named by the figcaption ([HTML-AAM](https://www.w3.org/TR/html-aam-1.0/#img-element-accessible-name-computation)). The figcaption stays a `caption` object, as the figure itself isn't named by it
+- `aria-hidden` and `role` values compare case-insensitively, and the first recognized `role` token wins, so `role="img presentation"` is an image
+- `role="presentation"` or `"none"` is ignored on an element with `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-description` or `aria-details` ([WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none)), and a presentational element has no name or description
+- The `xml:lang` fixtures check a paragraph's language instead of an image's `alt`
 
 ### Added
 
 - Fixtures for an image's `title`, `alt` with `title`, empty `alt` with `title`, `aria-description`, a dangling or empty `aria-describedby`, an `<svg>`'s `<title>` and `<desc>`, a figure described but not named, a figcaption holding a noteref or a glossref, and a table's `title`
 - Fixtures for a table caption holding a biblioref, a noteref, a glossref, an abbreviation, a link, a language switch or paragraphs, a hidden caption, and a caption alongside `aria-label` and `aria-describedby`
 - Fixtures for an image named by its figure's figcaption, and one that isn't because the figure holds other content
+- Fixtures from the Swift toolkit's accessibility cases for images, SVG, audio, video and tables
+
+### Removed
+
+- Fixtures for the language of an `alt`, `aria-labelledby` or `aria-describedby` text, which names and descriptions no longer carry
 
 ## [1.5.0] – 2026-11-24
 

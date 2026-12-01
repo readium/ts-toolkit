@@ -1,0 +1,12 @@
+{
+  "id": "image-nested-figure-uses-the-nearest-figcaption",
+  "description": "Swift accessibility case: A nested figure uses the nearest figcaption",
+  "role": "image",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

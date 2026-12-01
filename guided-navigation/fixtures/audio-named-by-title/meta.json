@@ -1,0 +1,10 @@
+{
+  "id": "audio-named-by-title",
+  "description": "Swift accessibility case: title names an audio",
+  "role": "audio",
+  "rolesCovered": [
+    "audio"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

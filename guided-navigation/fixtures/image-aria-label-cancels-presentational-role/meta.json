@@ -1,0 +1,10 @@
+{
+  "id": "image-aria-label-cancels-presentational-role",
+  "description": "Swift accessibility case: aria-label cancels the presentational role",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

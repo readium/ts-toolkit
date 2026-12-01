@@ -1,0 +1,26 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "Revenue chart"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "language": "en",
+        "plain": "Source: annual report",
+        "ssml": "Source: <readium:image id=\"image1\" /> annual report"
+      },
+      "children": [
+        {
+          "role": ["image"],
+          "id": "image1",
+          "imgref": "assets/star.svg",
+          "name": "ACME"
+        }
+      ]
+    }
+  ]
+}

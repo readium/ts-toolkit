@@ -1,0 +1,16 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["video"],
+      "videoref": "assets/clip.mp4",
+      "name": "Clip"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "A short clip"
+      }
+    }
+  ]
+}

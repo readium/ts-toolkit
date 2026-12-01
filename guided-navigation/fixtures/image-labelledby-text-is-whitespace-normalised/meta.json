@@ -1,0 +1,11 @@
+{
+  "id": "image-labelledby-text-is-whitespace-normalised",
+  "description": "Swift accessibility case: Referenced text is whitespace-normalised",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph",
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

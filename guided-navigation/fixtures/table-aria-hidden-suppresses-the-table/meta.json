@@ -1,0 +1,10 @@
+{
+  "id": "table-aria-hidden-suppresses-the-table",
+  "description": "Swift accessibility case: aria-hidden=\"true\" suppresses the table",
+  "role": "table",
+  "rolesCovered": [
+    "paragraph"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

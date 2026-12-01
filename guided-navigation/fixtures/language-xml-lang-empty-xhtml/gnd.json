@@ -8,9 +8,10 @@
       }
     },
     {
-      "role": ["image"],
-      "imgref": "a.png",
-      "name": "Unknown"
+      "role": ["paragraph"],
+      "text": {
+        "plain": "Unknown."
+      }
     }
   ]
 }

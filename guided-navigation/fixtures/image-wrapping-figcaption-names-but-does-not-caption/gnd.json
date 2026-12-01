@@ -1,0 +1,21 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "language": "en",
+        "plain": "Logo:",
+        "ssml": "Logo: <readium:image id=\"image1\" />"
+      },
+      "children": [
+        {
+          "role": ["image"],
+          "id": "image1",
+          "imgref": "assets/star.svg",
+          "name": "Logo:"
+        }
+      ]
+    }
+  ]
+}

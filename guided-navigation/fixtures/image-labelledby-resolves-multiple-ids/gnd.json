@@ -1,0 +1,23 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "id": "lb-hello",
+      "text": {
+        "plain": "Hello"
+      }
+    },
+    {
+      "role": ["paragraph"],
+      "id": "lb-world",
+      "text": {
+        "plain": "World"
+      }
+    },
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "Hello World"
+    }
+  ]
+}

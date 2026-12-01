@@ -1,10 +1,10 @@
 import { normalizeWhitespace } from "./text.ts";
 import type { GndRole } from "./types.ts";
-import { isInlineTag } from "./dom.ts";
+import { isAriaHidden, isInlineTag } from "./dom.ts";
 import { nodeLanguage, sharedLanguage } from "./language.ts";
 
 function nodeIsHidden(el: Element): boolean {
-  if (el.getAttribute("aria-hidden") === "true") return true;
+  if (isAriaHidden(el)) return true;
   if (el.hasAttribute("hidden")) return true;
   return false;
 }
@@ -105,6 +105,9 @@ function attributeText(el: Element, attribute: string): string {
  */
 export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
   if (nodeIsHidden(el)) return { name: null, nameLanguage: "", description: null, visible: false };
+
+  // A presentational element has neither (WAI-ARIA), its content staying as content.
+  if (roles.includes("presentation")) return { name: null, nameLanguage: "", description: null, visible: true };
 
   const tagName = el.tagName.toLowerCase();
   let name: string | null = null;
