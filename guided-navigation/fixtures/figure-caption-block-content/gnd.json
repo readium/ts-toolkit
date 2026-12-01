@@ -3,12 +3,8 @@
   "children": [
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "plain": "Page 1"
-        }
-      },
-      "imgref": "page1.jpg"
+      "imgref": "page1.jpg",
+      "name": "Page 1"
     },
     {
       "role": ["caption"],

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** objects carry an accessible `name` and `description` as plain strings, following the Guided Navigation README and [AccName 1.2](https://www.w3.org/TR/accname-1.2/), instead of a `description` object holding the name. Neither has a language
+- The name comes from `aria-labelledby`, `aria-label`, then an image's `alt`, an `<svg>`'s `<title>` or MathML `alttext`, then `title` on images, audio, video, math, figures and tables
+- The description comes from the first of `aria-describedby`, `aria-description`, an `<svg>`'s `<desc>`, or a `title` not used as the name, even when that source resolves to nothing. `aria-describedby` no longer names a node, so a figure with only a description keeps its content
+- An image with an empty `alt` is decorative even when it has a `title`
+
+### Added
+
+- Fixtures for an image's `title`, `alt` with `title`, empty `alt` with `title`, `aria-description`, a dangling or empty `aria-describedby`, an `<svg>`'s `<title>` and `<desc>`, a figure described but not named, a figcaption holding a noteref or a glossref, and a table's `title`
+
 ## [1.5.0] – 2026-11-24
 
 ### Added

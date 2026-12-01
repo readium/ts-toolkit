@@ -18,22 +18,12 @@
     },
     {
       "role": ["figure"],
-      "description": {
-        "text": {
-          "language": "de",
-          "plain": "Eine Katze"
-        }
-      },
+      "description": "Eine Katze",
       "children": [
         {
           "role": ["image"],
-          "description": {
-            "text": {
-              "language": "fr",
-              "plain": "x"
-            }
-          },
-          "imgref": "a.png"
+          "imgref": "a.png",
+          "name": "x"
         }
       ]
     }

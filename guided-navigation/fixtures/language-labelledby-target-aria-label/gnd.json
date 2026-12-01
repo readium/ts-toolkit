@@ -3,26 +3,16 @@
     {
       "role": ["paragraph"],
       "id": "l",
-      "description": {
-        "text": {
-          "language": "de",
-          "plain": "Eine Katze"
-        }
-      },
       "text": {
         "language": "de",
         "plain": "x"
-      }
+      },
+      "name": "Eine Katze"
     },
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "language": "de",
-          "plain": "Eine Katze"
-        }
-      },
-      "imgref": "a.png"
+      "imgref": "a.png",
+      "name": "Eine Katze"
     }
   ]
 }

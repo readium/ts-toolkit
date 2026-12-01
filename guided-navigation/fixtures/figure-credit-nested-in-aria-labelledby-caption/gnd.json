@@ -1,19 +1,10 @@
 {
   "role": ["figure"],
-  "description": {
-    "text": {
-      "plain": "Computer and speech synthesiser housing used by Stephen Hawking in 1999"
-    }
-  },
   "children": [
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "plain": "A metal-edged case with a red textured front panel."
-        }
-      },
-      "imgref": "hawking.jpg"
+      "imgref": "hawking.jpg",
+      "name": "A metal-edged case with a red textured front panel."
     },
     {
       "role": ["caption"],
@@ -27,5 +18,6 @@
         }
       ]
     }
-  ]
+  ],
+  "name": "Computer and speech synthesiser housing used by Stephen Hawking in 1999"
 }

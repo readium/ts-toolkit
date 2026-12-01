@@ -1,6 +1,6 @@
 {
   "id": "figure-caption-block-content",
-  "description": "A figure whose figcaption holds a heading and a paragraph. The figcaption stays a caption child whose blocks keep their own text, and the figure gets no description",
+  "description": "A figure whose figcaption holds a heading and a paragraph. The figcaption stays a caption child whose blocks keep their own text, and the figure gets no name",
   "role": "figure",
   "rolesCovered": [
     "figure",

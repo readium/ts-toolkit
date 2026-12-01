@@ -1,0 +1,13 @@
+{
+  "id": "figure-caption-glossref",
+  "description": "An unnamed figure whose <figcaption> holds a glossref",
+  "role": "figure",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption",
+    "glossref"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#figure-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

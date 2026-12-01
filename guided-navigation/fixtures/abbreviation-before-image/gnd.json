@@ -9,12 +9,8 @@
     {
       "role": ["image"],
       "id": "image1",
-      "description": {
-        "text": {
-          "plain": "logo"
-        }
-      },
-      "imgref": "logo.png"
+      "imgref": "logo.png",
+      "name": "logo"
     }
   ]
 }

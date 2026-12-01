@@ -1,0 +1,10 @@
+{
+  "id": "image-empty-alt-with-title",
+  "description": "A decorative image (empty alt) with a title",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#img-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

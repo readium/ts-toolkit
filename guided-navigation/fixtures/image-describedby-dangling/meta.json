@@ -1,0 +1,10 @@
+{
+  "id": "image-describedby-dangling",
+  "description": "An image whose aria-describedby points nowhere, with a title",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://www.w3.org/TR/accname-1.2/#mapping_additional_nd_description",
+  "inputKind": "fragment"
+}

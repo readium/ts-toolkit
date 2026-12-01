@@ -17,12 +17,8 @@
         {
           "role": ["image"],
           "id": "image1",
-          "description": {
-            "text": {
-              "plain": "Lighthouse"
-            }
-          },
-          "imgref": "images/lighthouse.png"
+          "imgref": "images/lighthouse.png",
+          "name": "Lighthouse"
         }
       ]
     }

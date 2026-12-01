@@ -1,0 +1,14 @@
+{
+  "id": "figure-caption-noteref",
+  "description": "An unnamed figure whose <figcaption> holds a noteref",
+  "role": "figure",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption",
+    "noteref",
+    "footnote"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#figure-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

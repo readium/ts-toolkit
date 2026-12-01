@@ -9,12 +9,8 @@
     {
       "role": ["image"],
       "id": "image1",
-      "description": {
-        "text": {
-          "plain": "dot"
-        }
-      },
-      "imgref": "dot.png"
+      "imgref": "dot.png",
+      "name": "dot"
     }
   ]
 }

@@ -3,13 +3,8 @@
   "children": [
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "language": "fr",
-          "plain": "x"
-        }
-      },
-      "imgref": "a.png"
+      "imgref": "a.png",
+      "name": "x"
     },
     {
       "role": ["caption"],

@@ -1,4 +1,4 @@
-import { GuidedNavigationDescription, GuidedNavigationObject, GuidedNavigationText } from "@readium/shared";
+import { GuidedNavigationObject } from "@readium/shared";
 import type { GndRole } from "./types.ts";
 import { nonSelfNestingRoles } from "./roles.ts";
 import { type TextBuilder, textIsEmpty, finalizeText } from "./text.ts";
@@ -12,13 +12,13 @@ export interface ObjBuilder {
   text?: TextBuilder;
   role?: GndRole[];
   children?: ObjBuilder[];
+  name?: string;
   description?: string;
-  descriptionLanguage?: string;
 }
 
-export function setDescription(o: ObjBuilder, text: string, language: string): void {
-  o.description = text;
-  o.descriptionLanguage = language;
+export function setNameAndDescription(o: ObjBuilder, name: string | null, description: string | null): void {
+  if (name) o.name = name;
+  if (description) o.description = description;
 }
 
 // Roles whose entire information is the role itself, with no ref/text/
@@ -54,6 +54,7 @@ export function isEmptyObj(o: ObjBuilder): boolean {
     !o.videoref &&
     (!o.text || textIsEmpty(o.text)) &&
     !(o.children && o.children.length > 0) &&
+    !o.name &&
     !o.description
   );
 }
@@ -70,6 +71,7 @@ function isChildrenOnly(o: ObjBuilder): boolean {
     !!(o.children && o.children.length > 0) &&
     !(o.role && o.role.length > 0) &&
     !o.id &&
+    !o.name &&
     !o.description
   );
 }
@@ -84,6 +86,7 @@ export function isHoistable(o: ObjBuilder): boolean {
     !ariaSubstitutedBuilders.has(o) &&
     !(o.role && o.role.length > 0) &&
     !o.id &&
+    !o.name &&
     !o.description &&
     !o.textref &&
     !o.imgref &&
@@ -165,9 +168,8 @@ export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigatio
     text: finalizeText(o.text),
     role: o.role && o.role.length > 0 ? new Set(o.role) : undefined,
     children: o.children && o.children.length > 0 ? o.children.map(finalizeToGuidedNavigationObject) : undefined,
-    description: o.description
-      ? new GuidedNavigationDescription({ text: new GuidedNavigationText({ plain: o.description, language: o.descriptionLanguage || undefined }) })
-      : undefined,
+    name: o.name || undefined,
+    description: o.description || undefined,
   });
   if (ariaSubstitutedBuilders.has(o)) ariaSubstitutedNodes.add(node);
   const ownSelector = substitutedOwnSelectorBuilders.get(o);

@@ -1,19 +1,11 @@
 {
   "role": ["figure"],
-  "description": {
-    "text": {
-      "plain": "Full audio description: sales grew 12% year over year, driven primarily by the Q4 holiday season."
-    }
-  },
+  "description": "Full audio description: sales grew 12% year over year, driven primarily by the Q4 holiday season.",
   "children": [
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "plain": "Sales chart"
-        }
-      },
-      "imgref": "chart.png"
+      "imgref": "chart.png",
+      "name": "Sales chart"
     }
   ]
 }

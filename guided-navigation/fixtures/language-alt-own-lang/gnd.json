@@ -9,13 +9,8 @@
     },
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "language": "en",
-          "plain": "A cat"
-        }
-      },
-      "imgref": "a.png"
+      "imgref": "a.png",
+      "name": "A cat"
     }
   ]
 }

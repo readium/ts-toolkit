@@ -1,9 +1,5 @@
 {
   "role": ["image", "cover"],
-  "description": {
-    "text": {
-      "plain": "Lighthouses of the Atlantic, by J. Smith"
-    }
-  },
-  "imgref": "cover.jpg"
+  "imgref": "cover.jpg",
+  "name": "Lighthouses of the Atlantic, by J. Smith"
 }

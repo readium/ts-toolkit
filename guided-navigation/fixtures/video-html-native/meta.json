@@ -1,6 +1,6 @@
 {
   "id": "video-html-native",
-  "description": "video role via native <video src> element, with an aria-label as the accessible description",
+  "description": "video role via native <video src> element, with an aria-label as the accessible name",
   "role": "video",
   "rolesCovered": [
     "video"

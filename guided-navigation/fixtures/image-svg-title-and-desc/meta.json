@@ -1,0 +1,10 @@
+{
+  "id": "image-svg-title-and-desc",
+  "description": "An inline SVG with a <title> and a <desc>",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://www.w3.org/TR/svg-aam-1.0/#mapping_additional_nd",
+  "inputKind": "fragment"
+}

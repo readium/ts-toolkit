@@ -1,6 +1,6 @@
 {
   "id": "description-roleless-lone-child",
-  "description": "A lone roleless child with a description is not hoisted into its parent",
+  "description": "A lone roleless child with a name is not hoisted into its parent",
   "role": "description",
   "rolesCovered": [
     "list",

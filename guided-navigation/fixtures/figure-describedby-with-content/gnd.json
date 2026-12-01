@@ -1,0 +1,12 @@
+{
+  "role": ["figure"],
+  "description": "ASCII art of a cat face.",
+  "children": [
+    {
+      "role": ["preformatted"],
+      "text": {
+        "plain": "/\\_/\\ ( o.o )"
+      }
+    }
+  ]
+}

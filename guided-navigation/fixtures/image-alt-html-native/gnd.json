@@ -1,9 +1,5 @@
 {
   "role": ["image"],
-  "description": {
-    "text": {
-      "plain": "Alternative text using the alt attribute"
-    }
-  },
-  "imgref": "image1.avif"
+  "imgref": "image1.avif",
+  "name": "Alternative text using the alt attribute"
 }

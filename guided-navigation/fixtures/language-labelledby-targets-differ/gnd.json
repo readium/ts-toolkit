@@ -18,12 +18,8 @@
     },
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "plain": "Un chat and a dog"
-        }
-      },
-      "imgref": "a.png"
+      "imgref": "a.png",
+      "name": "Un chat and a dog"
     }
   ]
 }

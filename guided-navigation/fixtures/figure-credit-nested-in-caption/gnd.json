@@ -3,12 +3,8 @@
   "children": [
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "plain": "A metal-edged case with a red textured front panel."
-        }
-      },
-      "imgref": "hawking.jpg"
+      "imgref": "hawking.jpg",
+      "name": "A metal-edged case with a red textured front panel."
     },
     {
       "role": ["caption"],

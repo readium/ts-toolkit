@@ -1,10 +1,5 @@
 {
   "role": ["table"],
-  "description": {
-    "text": {
-      "plain": "Team roster"
-    }
-  },
   "children": [
     {
       "role": ["row"],
@@ -57,5 +52,6 @@
         }
       ]
     }
-  ]
+  ],
+  "name": "Team roster"
 }

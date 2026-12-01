@@ -3,12 +3,8 @@
   "children": [
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "plain": "A bar chart showing sales growth"
-        }
-      },
-      "imgref": "chart.png"
+      "imgref": "chart.png",
+      "name": "A bar chart showing sales growth"
     }
   ]
 }

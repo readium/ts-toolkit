@@ -1,9 +1,5 @@
 {
   "role": ["image"],
-  "description": {
-    "text": {
-      "plain": "Rating: 4 out of 5 stars"
-    }
-  },
-  "textref": "#css(body%20%3E%20span)"
+  "textref": "#css(body%20%3E%20span)",
+  "name": "Rating: 4 out of 5 stars"
 }

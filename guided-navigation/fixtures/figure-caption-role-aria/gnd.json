@@ -1,9 +1,5 @@
 {
   "role": ["figure"],
-  "description": {
-    "text": {
-      "plain": "ASCII Art of a cat face"
-    }
-  },
-  "textref": "#css(div)"
+  "textref": "#css(div)",
+  "name": "ASCII Art of a cat face"
 }

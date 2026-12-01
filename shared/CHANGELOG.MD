@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `GuidedNavigationObject` has an accessible `name` and `description`, both plain strings as defined by [AccName 1.2](https://www.w3.org/TR/accname-1.2/), following the Guided Navigation README. `GuidedNavigationDescription` is removed, and an object `description` is no longer read
+- `GuidedNavigationObject.deserialize` accepts an object whose only content is a `name` or `description`
+
 ## [2.9.0] – 2026-11-06
 
 ### Fixed

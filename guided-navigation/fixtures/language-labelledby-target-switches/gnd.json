@@ -10,12 +10,8 @@
     },
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "plain": "Un cat"
-        }
-      },
-      "imgref": "a.png"
+      "imgref": "a.png",
+      "name": "Un cat"
     }
   ]
 }

@@ -9,13 +9,8 @@
     },
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "language": "de",
-          "plain": "Katze"
-        }
-      },
-      "imgref": "a.png"
+      "imgref": "a.png",
+      "name": "Katze"
     }
   ]
 }

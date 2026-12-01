@@ -303,7 +303,7 @@
     "id": "audio-html-native",
     "dir": "audio-html-native",
     "role": "audio",
-    "description": "audio role via native <audio src> element, with an aria-label as the accessible description",
+    "description": "audio role via native <audio src> element, with an aria-label as the accessible name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -633,7 +633,7 @@
     "id": "description-roleless-lone-child",
     "dir": "description-roleless-lone-child",
     "role": "description",
-    "description": "A lone roleless child with a description is not hoisted into its parent",
+    "description": "A lone roleless child with a name is not hoisted into its parent",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -643,7 +643,7 @@
     "id": "description-roleless-wrapper",
     "dir": "description-roleless-wrapper",
     "role": "description",
-    "description": "A roleless wrapper with a description is kept as an object, not spliced into its parent",
+    "description": "A roleless wrapper with a name is kept as an object, not spliced into its parent",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -773,7 +773,7 @@
     "id": "figure-aria-label-caption",
     "dir": "figure-aria-label-caption",
     "role": "figure",
-    "description": "A figure with an aria-label and a figcaption — the label becomes the figure's description and replaces its content, figcaption included",
+    "description": "A figure with an aria-label and a figcaption — the label becomes the figure's name and replaces its content, figcaption included",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -803,7 +803,7 @@
     "id": "figure-caption-block-content",
     "dir": "figure-caption-block-content",
     "role": "figure",
-    "description": "A figure whose figcaption holds a heading and a paragraph. The figcaption stays a caption child whose blocks keep their own text, and the figure gets no description",
+    "description": "A figure whose figcaption holds a heading and a paragraph. The figcaption stays a caption child whose blocks keep their own text, and the figure gets no name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -813,7 +813,7 @@
     "id": "figure-caption-element-html-native",
     "dir": "figure-caption-element-html-native",
     "role": "figure",
-    "description": "A native <figure><figcaption> with no explicit aria-labelledby — the figcaption stays a separate child with role \"caption\", and the figure gets no description. Contrast with figure-caption-html-native, which has an explicit aria-labelledby pointing at the same figcaption.",
+    "description": "A native <figure><figcaption> with no explicit aria-labelledby — the figcaption stays a separate child with role \"caption\", and the figure gets no name. Contrast with figure-caption-html-native, which has an explicit aria-labelledby pointing at the same figcaption.",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -830,10 +830,30 @@
     }
   },
   {
+    "id": "figure-caption-glossref",
+    "dir": "figure-caption-glossref",
+    "role": "figure",
+    "description": "An unnamed figure whose <figcaption> holds a glossref",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "figure-caption-html-native",
     "dir": "figure-caption-html-native",
     "role": "figure",
     "description": "A figure with a <pre> body and a <figcaption>, via native <figure>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-caption-noteref",
+    "dir": "figure-caption-noteref",
+    "role": "figure",
+    "description": "An unnamed figure whose <figcaption> holds a noteref",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -884,6 +904,16 @@
     "dir": "figure-describedby",
     "role": "figure",
     "description": "A figure whose extended description comes from aria-describedby rather than a visible caption — an extension beyond the read-aloud examples doc, which only documents figcaption/aria-labelledby",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-describedby-with-content",
+    "dir": "figure-describedby-with-content",
+    "role": "figure",
+    "description": "A figure with only aria-describedby around visible content",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1090,10 +1120,30 @@
     }
   },
   {
+    "id": "image-alt-and-title",
+    "dir": "image-alt-and-title",
+    "role": "image",
+    "description": "An image with an alt and a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "image-alt-html-native",
     "dir": "image-alt-html-native",
     "role": "image",
     "description": "An image with alt text via native <img alt>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-description",
+    "dir": "image-aria-description",
+    "role": "image",
+    "description": "An image with an aria-description",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1130,6 +1180,36 @@
     }
   },
   {
+    "id": "image-describedby-dangling",
+    "dir": "image-describedby-dangling",
+    "role": "image",
+    "description": "An image whose aria-describedby points nowhere, with a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-describedby-empty-target",
+    "dir": "image-describedby-empty-target",
+    "role": "image",
+    "description": "An image whose aria-describedby points to an empty element, with a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-empty-alt-with-title",
+    "dir": "image-empty-alt-with-title",
+    "role": "image",
+    "description": "A decorative image (empty alt) with a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "image-no-description",
     "dir": "image-no-description",
     "role": "image",
@@ -1144,6 +1224,26 @@
     "dir": "image-role-aria",
     "role": "image",
     "description": "A non-<img> element acting as an image via role=\"img\" and aria-label",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-svg-title-and-desc",
+    "dir": "image-svg-title-and-desc",
+    "role": "image",
+    "description": "An inline SVG with a <title> and a <desc>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-title-only",
+    "dir": "image-title-only",
+    "role": "image",
+    "description": "An image with a title and no alt",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1563,7 +1663,7 @@
     "id": "link-content-identity",
     "dir": "link-content-identity",
     "role": "link",
-    "description": "A link takes on its content only when that content has no identity of its own: a lone result with an id, description or ref stays its child",
+    "description": "A link takes on its content only when that content has no identity of its own: a lone result with an id, name, description or ref stays its child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1743,7 +1843,7 @@
     "id": "math-html-native",
     "dir": "math-html-native",
     "role": "math",
-    "description": "math role via native MathML <math> markup, with a spoken-form description for read-aloud",
+    "description": "math role via native MathML <math> markup, with its alttext as the accessible name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1763,7 +1863,7 @@
     "id": "math-no-description",
     "dir": "math-no-description",
     "role": "math",
-    "description": "math role via native MathML <math> markup, with no alttext/aria-label and non-trivial children — no spoken-form description available for read-aloud",
+    "description": "math role via native MathML <math> markup, with no alttext/aria-label and non-trivial children — no accessible name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2083,7 +2183,7 @@
     "id": "panel-role-img-labelled",
     "dir": "panel-role-img-labelled",
     "role": "panel",
-    "description": "A panel with role=\"img\" and an aria-label — the label becomes its description and its balloon is kept, unlike an image",
+    "description": "A panel with role=\"img\" and an aria-label — the label becomes its name and its balloon is kept, unlike an image",
     "files": {
       "input": "input.xhtml",
       "gnd": "gnd.json"
@@ -2343,7 +2443,7 @@
     "id": "table-aria-label-caption",
     "dir": "table-aria-label-caption",
     "role": "table",
-    "description": "A table with an aria-label and a <caption> — the label becomes the table's description and the caption stays a caption child",
+    "description": "A table with an aria-label and a <caption> — the label becomes the table's name and the caption stays a caption child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2353,7 +2453,7 @@
     "id": "table-caption",
     "dir": "table-caption",
     "role": "table",
-    "description": "A table with an accessible name via aria-label — the {description} branch of table's own announcement template. A native <caption> stays a caption child instead (see table-caption-element-html-native)",
+    "description": "A table with an accessible name via aria-label. A native <caption> stays a caption child instead (see table-caption-element-html-native)",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2363,7 +2463,7 @@
     "id": "table-caption-aria-labelledby",
     "dir": "table-caption-aria-labelledby",
     "role": "table",
-    "description": "A table labelled via aria-labelledby by its own <caption> — the caption text becomes the table's description, and the caption is still read as a caption child",
+    "description": "A table labelled via aria-labelledby by its own <caption> — the caption text becomes the table's name, and the caption is still read as a caption child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2373,7 +2473,7 @@
     "id": "table-caption-element-html-native",
     "dir": "table-caption-element-html-native",
     "role": "table",
-    "description": "A native <table><caption> with no explicit aria-labelledby — the caption becomes a separate child node with role \"caption\", not folded into the table's own description. Contrast with table-caption (explicit aria-label, which populates description) and table-caption-role-aria (the same via role=\"caption\")",
+    "description": "A native <table><caption> with no explicit aria-labelledby — the caption becomes a separate child node with role \"caption\", not folded into the table's own name. Contrast with table-caption (explicit aria-label, which populates the name) and table-caption-role-aria (the same via role=\"caption\")",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2383,7 +2483,7 @@
     "id": "table-caption-role-aria",
     "dir": "table-caption-role-aria",
     "role": "table",
-    "description": "An ARIA table with an explicit role=\"caption\" child (no aria-labelledby) — same un-folded behavior as table-caption-element-html-native (a separate role \"caption\" child, not folded into the table's own description), confirmed via the explicit-ARIA encoding rather than a native <caption> element",
+    "description": "An ARIA table with an explicit role=\"caption\" child (no aria-labelledby) — same un-folded behavior as table-caption-element-html-native (a separate role \"caption\" child, not folded into the table's own name), confirmed via the explicit-ARIA encoding rather than a native <caption> element",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2600,6 +2700,16 @@
     }
   },
   {
+    "id": "table-title-no-caption",
+    "dir": "table-title-no-caption",
+    "role": "table",
+    "description": "A table with a title and no <caption>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "term-epub-type",
     "dir": "term-epub-type",
     "role": "term",
@@ -2683,7 +2793,7 @@
     "id": "video-html-native",
     "dir": "video-html-native",
     "role": "video",
-    "description": "video role via native <video src> element, with an aria-label as the accessible description",
+    "description": "video role via native <video src> element, with an aria-label as the accessible name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"

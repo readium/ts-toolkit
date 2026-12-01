@@ -14,7 +14,7 @@ import {
   normalizeWhitespace,
 } from "./text.ts";
 import { ssmlAttrEscape, ssmlTextEscape } from "@readium/helpers";
-import { type ObjBuilder, NavObject, isEmptyObj, finalizeToGuidedNavigationObject, setDescription } from "./object.ts";
+import { type ObjBuilder, NavObject, isEmptyObj, finalizeToGuidedNavigationObject, setNameAndDescription } from "./object.ts";
 import { type GndMediaType, isAncestorOf, isInlineTag, sniffMediaType } from "./dom.ts";
 import { declaredLanguage, nodeLanguage, sameLanguage } from "./language.ts";
 import { encodeDomRangeFragment, encodeTextFragmentDirective } from "./textrefFragment.ts";
@@ -218,15 +218,14 @@ export class Converter {
     if (skippedElements.has(tagName)) return true;
     if (this.suppressed.has(el) && el !== this.allowNode) return true;
 
-    const [aria, visible, ariaLanguage] = extractNodeAria(el);
-    if (!visible && el !== this.allowNode) return true;
-
     const roles = extractNodeRoles(el);
+    const { name, nameLanguage, description, visible } = extractNodeAria(el, roles);
+    if (!visible && el !== this.allowNode) return true;
 
     if (
       (tagName === "img" || tagName === "svg") &&
       (roles.includes("presentation") ||
-        (aria === null && el.hasAttribute("alt") && el.getAttribute("alt")!.trim() === ""))
+        (name === null && el.hasAttribute("alt") && el.getAttribute("alt")!.trim() === ""))
     ) {
       return true;
     }
@@ -243,14 +242,14 @@ export class Converter {
     }
 
     if (roles.includes("pagebreak")) {
-      return !pagebreak(this, el, aria, ariaLanguage, roles);
+      return !pagebreak(this, el, name, nameLanguage, roles);
     }
     if (tagName === "a" && roles.includes("noteref") && el.getAttribute("href")) {
       noteref(this, el, roles);
       return true;
     }
     if (tagName === "a" && (roles.includes("glossref") || roles.includes("biblioref")) && el.getAttribute("href")) {
-      reference(this, el, roles, aria, ariaLanguage);
+      reference(this, el, roles, name, nameLanguage);
       return true;
     }
     if (tagName === "a" && el.getAttribute("href")) {
@@ -259,14 +258,14 @@ export class Converter {
       // enclosing block (the usual case for list items), the hoist rule
       // promotes it onto that block; otherwise it becomes an inline SSML
       // placeholder like any other embedded object.
-      link(this, el, roles, aria, ariaLanguage);
+      link(this, el, roles, name, nameLanguage);
       return true;
     }
     if (tagName === "img") {
       const obj: ObjBuilder = { role: roles };
       const src = el.getAttribute("src");
       if (src) obj.imgref = src;
-      if (aria) setDescription(obj, aria, ariaLanguage);
+      setNameAndDescription(obj, name, description);
       this.placeholder(el, "image", obj);
       return true;
     }
@@ -282,7 +281,7 @@ export class Converter {
       } else if (src) {
         obj.videoref = src;
       }
-      if (aria) setDescription(obj, aria, ariaLanguage);
+      setNameAndDescription(obj, name, description);
       this.placeholder(el, tagName, obj);
       return true;
     }
@@ -290,7 +289,7 @@ export class Converter {
       // Elements acting as images without being one, e.g. <span role="img">:
       // their content is replaced by their accessible name.
       const obj: ObjBuilder = { role: roles };
-      if (aria) setDescription(obj, aria, ariaLanguage);
+      setNameAndDescription(obj, name, description);
       if (roles.includes("math")) {
         // MathML is carried as-is in SSML, other math markup as plain text.
         if (el.namespaceURI === MATHML_NS) {
@@ -315,12 +314,8 @@ export class Converter {
 
     const cur = this.current.object;
     if (roles.length > 0) cur.role = roles;
-    if (aria) {
-      setDescription(cur, aria, ariaLanguage);
-      if (roles.includes("figure")) {
-        this.current.noText = true;
-      }
-    }
+    setNameAndDescription(cur, name, description);
+    if (name && roles.includes("figure")) this.current.noText = true;
     const id = el.getAttribute("id");
     if (id) cur.id = id;
 
@@ -477,7 +472,7 @@ export class Converter {
     for (let obj = node.parentElement?.firstElementChild ?? null; obj && Converter.isSoleContent(obj); obj = obj.firstElementChild) {
       const tagName = obj.tagName.toLowerCase();
       const roles = extractNodeRoles(obj);
-      if (skippedElements.has(tagName) || Converter.isPlaceholder(obj, tagName, roles) || !extractNodeAria(obj)[1]) break;
+      if (skippedElements.has(tagName) || Converter.isPlaceholder(obj, tagName, roles) || !extractNodeAria(obj, roles).visible) break;
       if (isBlockNode(tagName, roles)) owner = obj;
     }
     return owner && Converter.abbreviationOver(owner)?.contains(node) ? owner : null;
