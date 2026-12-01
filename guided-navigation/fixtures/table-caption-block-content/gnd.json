@@ -1,0 +1,34 @@
+{
+  "role": ["table"],
+  "children": [
+    {
+      "role": ["caption"],
+      "children": [
+        {
+          "role": ["paragraph"],
+          "text": {
+            "plain": "Team roster"
+          }
+        },
+        {
+          "role": ["paragraph"],
+          "text": {
+            "plain": "As of 1843."
+          }
+        }
+      ]
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "Ada"
+          }
+        }
+      ]
+    }
+  ],
+  "name": "Team roster As of 1843."
+}

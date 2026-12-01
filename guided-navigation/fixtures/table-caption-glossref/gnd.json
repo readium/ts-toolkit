@@ -1,0 +1,51 @@
+{
+  "children": [
+    {
+      "role": ["table"],
+      "children": [
+        {
+          "role": ["caption"],
+          "text": {
+            "language": "en",
+            "plain": "Lenses by focal length",
+            "ssml": "Lenses by <readium:glossref id=\"glossref1\" />"
+          },
+          "children": [
+            {
+              "role": ["glossref"],
+              "id": "glossref1",
+              "text": {
+                "plain": "focal length"
+              },
+              "children": [
+                {
+                  "text": {
+                    "plain": "The distance at which a lens brings light to a focus."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": ["row"],
+          "children": [
+            {
+              "role": ["cell"],
+              "text": {
+                "plain": "Fresnel"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "Lenses by focal length"
+    },
+    {
+      "id": "g1",
+      "text": {
+        "plain": "The distance at which a lens brings light to a focus."
+      }
+    }
+  ]
+}

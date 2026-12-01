@@ -2443,7 +2443,7 @@
     "id": "table-aria-label-caption",
     "dir": "table-aria-label-caption",
     "role": "table",
-    "description": "A table with an aria-label and a <caption> — the label becomes the table's name and the caption stays a caption child",
+    "description": "A table with an aria-label and a <caption> — the label becomes the table's name, the caption its description, and the caption stays a caption child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2453,7 +2453,27 @@
     "id": "table-caption",
     "dir": "table-caption",
     "role": "table",
-    "description": "A table with an accessible name via aria-label. A native <caption> stays a caption child instead (see table-caption-element-html-native)",
+    "description": "A table with an accessible name via aria-label and no caption",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-abbreviation",
+    "dir": "table-caption-abbreviation",
+    "role": "table",
+    "description": "A <caption> holding an abbr",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-aria-describedby",
+    "dir": "table-caption-aria-describedby",
+    "role": "table",
+    "description": "A table named by aria-label and described by aria-describedby: its <caption> is neither",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2470,10 +2490,80 @@
     }
   },
   {
+    "id": "table-caption-biblioref",
+    "dir": "table-caption-biblioref",
+    "role": "table",
+    "description": "A <caption> holding a biblioref",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-block-content",
+    "dir": "table-caption-block-content",
+    "role": "table",
+    "description": "A <caption> holding several paragraphs",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "table-caption-element-html-native",
     "dir": "table-caption-element-html-native",
     "role": "table",
-    "description": "A native <table><caption> with no explicit aria-labelledby — the caption becomes a separate child node with role \"caption\", not folded into the table's own name. Contrast with table-caption (explicit aria-label, which populates the name) and table-caption-role-aria (the same via role=\"caption\")",
+    "description": "A native <table><caption> with no ARIA name — the caption names the table and stays a caption child. Contrast with table-caption-role-aria, where role=\"caption\" names nothing",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-glossref",
+    "dir": "table-caption-glossref",
+    "role": "table",
+    "description": "A <caption> holding a glossref",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-hidden",
+    "dir": "table-caption-hidden",
+    "role": "table",
+    "description": "A hidden <caption> names nothing",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-language-switch",
+    "dir": "table-caption-language-switch",
+    "role": "table",
+    "description": "A <caption> switching language mid-text",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-link",
+    "dir": "table-caption-link",
+    "role": "table",
+    "description": "A <caption> holding a link",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-noteref",
+    "dir": "table-caption-noteref",
+    "role": "table",
+    "description": "A <caption> holding a noteref",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2483,7 +2573,7 @@
     "id": "table-caption-role-aria",
     "dir": "table-caption-role-aria",
     "role": "table",
-    "description": "An ARIA table with an explicit role=\"caption\" child (no aria-labelledby) — same un-folded behavior as table-caption-element-html-native (a separate role \"caption\" child, not folded into the table's own name), confirmed via the explicit-ARIA encoding rather than a native <caption> element",
+    "description": "An ARIA table with an explicit role=\"caption\" child (no aria-labelledby) — unlike a native <caption> (table-caption-element-html-native), it doesn't name the table, and stays a caption child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"

@@ -1,6 +1,6 @@
 import { normalizeWhitespace } from "./text.ts";
-import { hasExplicitRole } from "./roles.ts";
 import type { GndRole } from "./types.ts";
+import { isInlineTag } from "./dom.ts";
 import { nodeLanguage, sharedLanguage } from "./language.ts";
 
 function nodeIsHidden(el: Element): boolean {
@@ -15,28 +15,30 @@ export interface NodeText {
   language: string;
 }
 
-// Raw text of a subtree, adding each non-blank text node's language to `languages`. Explicit-role
-// descendants can be skipped: they're spoken separately, so their text would be doubled up.
-function nodeText(root: Node, excludeExplicitRoles: boolean, languages: Set<string>): string {
+// Raw text of a subtree, adding each non-blank text node's language to `languages`.
+// Block-level descendants are set apart by a space, so adjacent blocks don't run together.
+function nodeText(root: Node, languages: Set<string>): string {
   let text = "";
-  const walk = (n: Node, isRoot: boolean) => {
+  const walk = (n: Node) => {
     if (n.nodeType === 3 /* TEXT_NODE */) {
       const value = n.nodeValue ?? "";
       text += value;
       if (value.trim()) languages.add(nodeLanguage(n.parentElement));
       return;
     }
-    if (excludeExplicitRoles && n.nodeType === 1 /* ELEMENT_NODE */ && !isRoot && hasExplicitRole(n as Element)) return;
-    for (let c = n.firstChild; c; c = c.nextSibling) walk(c, false);
+    const block = n !== root && n.nodeType === 1 /* ELEMENT_NODE */ && !isInlineTag((n as Element).tagName.toLowerCase());
+    if (block) text += " ";
+    for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
+    if (block) text += " ";
   };
-  walk(root, true);
+  walk(root);
   return text;
 }
 
 /** Normalized (whitespace-coalesced and trimmed) text content of a node's subtree, and its language. */
 export function normalizedNodeText(el: Node): NodeText {
   const languages = new Set<string>();
-  const text = normalizeWhitespace(nodeText(el, false, languages), true).trim();
+  const text = normalizeWhitespace(nodeText(el, languages), true).trim();
   return { text, language: sharedLanguage(languages) };
 }
 
@@ -58,7 +60,10 @@ const titleNamedRoles = new Set<GndRole>(["image", "math", "figure", "table"]);
 // One level of an IDREF list: each target's `aria-label`, else its text.
 function referencedText(el: Element, attribute: string): { text: string; language: string } | null {
   const ids = [...new Set((el.getAttribute(attribute) ?? "").trim().split(/\s+/).filter(Boolean))];
-  const nodes = ids.map((id) => el.ownerDocument.getElementById(id)).filter((n): n is HTMLElement => n !== null);
+  return labelText(ids.map((id) => el.ownerDocument.getElementById(id)).filter((n): n is HTMLElement => n !== null));
+}
+
+function labelText(nodes: Element[]): { text: string; language: string } | null {
   if (nodes.length === 0) return null;
   let text = "";
   const languages = new Set<string>();
@@ -69,7 +74,7 @@ function referencedText(el: Element, attribute: string): { text: string; languag
       text += label;
       languages.add(nodeLanguage(n));
     } else {
-      text += nodeText(n, true, languages);
+      text += nodeText(n, languages);
     }
     if (i < nodes.length - 1) text += " ";
   });
@@ -93,17 +98,23 @@ export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
   let name: string | null = null;
   let nameLanguage = "";
   let titleIsName = false;
+  // A table's first child caption names it, else describes it (HTML-AAM 4.1.11, 4.2); a hidden one does neither.
+  const firstCaption = tagName === "table" ? el.querySelector(":scope > caption") : null;
+  const caption = firstCaption && !nodeIsHidden(firstCaption) ? firstCaption : null;
+  let captionIsName = false;
 
   const labelledBy = referencedText(el, "aria-labelledby");
   const label = attributeText(el, "aria-label");
   if (labelledBy) {
     name = labelledBy.text;
     nameLanguage = labelledBy.language;
+    captionIsName = !!caption?.id && (el.getAttribute("aria-labelledby") ?? "").split(/\s+/).includes(caption.id);
   } else if (label) {
     name = label;
     nameLanguage = nodeLanguage(el);
   } else {
     let host = "";
+    let hostLanguage = nodeLanguage(el);
     // An empty alt marks a decorative image, which no title names (HTML-AAM 4.1.10).
     let decorative = false;
     if (tagName === "img" && el.hasAttribute("alt")) {
@@ -115,15 +126,23 @@ export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
     } else if (tagName === "math") {
       // MathML Core's spoken form, not part of AccName.
       host = attributeText(el, "alttext");
+    } else if (caption) {
+      const captionText = labelText([caption]);
+      if (captionText) {
+        host = captionText.text;
+        hostLanguage = captionText.language;
+        captionIsName = true;
+      }
     }
     const title = attributeText(el, "title");
     if (host) {
       name = host;
+      nameLanguage = hostLanguage;
     } else if (!decorative && title && titleNames(tagName, roles)) {
       name = title;
+      nameLanguage = nodeLanguage(el);
       titleIsName = true;
     }
-    if (name) nameLanguage = nodeLanguage(el);
   }
 
   // The first source present is the description, even when it resolves to nothing.
@@ -134,6 +153,8 @@ export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
     description = attributeText(el, "aria-description") || null;
   } else if (tagName === "svg" && el.querySelector(":scope > desc")) {
     description = normalizedNodeText(el.querySelector(":scope > desc")!).text || null;
+  } else if (caption && !captionIsName) {
+    description = labelText([caption])?.text ?? null;
   } else if (!titleIsName && titleNames(tagName, roles)) {
     description = attributeText(el, "title") || null;
   }

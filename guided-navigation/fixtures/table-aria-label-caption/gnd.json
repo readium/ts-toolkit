@@ -1,5 +1,6 @@
 {
   "role": ["table"],
+  "description": "Team roster",
   "children": [
     {
       "role": ["caption"],

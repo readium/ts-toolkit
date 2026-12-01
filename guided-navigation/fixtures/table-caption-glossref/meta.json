@@ -1,0 +1,14 @@
+{
+  "id": "table-caption-glossref",
+  "description": "A <caption> holding a glossref",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "caption",
+    "glossref",
+    "row",
+    "cell"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

@@ -79,10 +79,10 @@ renaming, or removing a fixture.
 | `sound` | `sound-epub-type` |
 | `subtitle` | `subtitle-epub-type`, `subtitle-role-aria` |
 | `summary` | `summary-html-native` |
-| `table` | `table-aria-label-caption`, `table-caption`, `table-caption-aria-labelledby`, `table-caption-element-html-native`, `table-caption-role-aria`, `table-cell-abbreviation`, `table-cell-noteref`, `table-colspan-html-native`, `table-colspan-role-aria`, `table-epub-type`, `table-html-native`, `table-in-role-none-wrapper`, `table-nested-html-native`, `table-nested-role-aria`, `table-no-headers`, `table-role-aria`, `table-rowgroup-role-aria`, `table-rowspan-html-native`, `table-rowspan-role-aria`, `table-sectioning`, `table-th-no-scope`, `table-title-no-caption` |
+| `table` | `table-aria-label-caption`, `table-caption`, `table-caption-abbreviation`, `table-caption-aria-describedby`, `table-caption-aria-labelledby`, `table-caption-biblioref`, `table-caption-block-content`, `table-caption-element-html-native`, `table-caption-glossref`, `table-caption-hidden`, `table-caption-language-switch`, `table-caption-link`, `table-caption-noteref`, `table-caption-role-aria`, `table-cell-abbreviation`, `table-cell-noteref`, `table-colspan-html-native`, `table-colspan-role-aria`, `table-epub-type`, `table-html-native`, `table-in-role-none-wrapper`, `table-nested-html-native`, `table-nested-role-aria`, `table-no-headers`, `table-role-aria`, `table-rowgroup-role-aria`, `table-rowspan-html-native`, `table-rowspan-role-aria`, `table-sectioning`, `table-th-no-scope`, `table-title-no-caption` |
 | `term` | `term-epub-type`, `term-html-native`, `term-role-aria`, `term-span-in-dt` |
 | `tip` | `tip-epub-type`, `tip-role-aria` |
 | `toc` | `toc-epub-type`, `toc-role-aria` |
 | `video` | `video-html-native`, `video-no-description` |
 
-281 fixtures across 77 roles.
+290 fixtures across 77 roles.

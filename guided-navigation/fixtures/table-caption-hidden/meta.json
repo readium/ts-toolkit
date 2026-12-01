@@ -1,0 +1,12 @@
+{
+  "id": "table-caption-hidden",
+  "description": "A hidden <caption> names nothing",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "row",
+    "cell"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

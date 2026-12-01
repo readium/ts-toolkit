@@ -1,0 +1,41 @@
+{
+  "role": ["table"],
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "language": "en",
+        "plain": "Team roster",
+        "ssml": "Team roster<readium:noteref id=\"n1\" />"
+      },
+      "children": [
+        {
+          "role": ["noteref"],
+          "id": "n1",
+          "text": {
+            "plain": "1"
+          },
+          "children": [
+            {
+              "text": {
+                "plain": "As of 1843."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "Ada"
+          }
+        }
+      ]
+    }
+  ],
+  "name": "Team roster1"
+}
