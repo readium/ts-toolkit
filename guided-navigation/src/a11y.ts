@@ -110,6 +110,9 @@ export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
   if (roles.includes("presentation")) return { name: null, nameLanguage: "", description: null, visible: true };
 
   const tagName = el.tagName.toLowerCase();
+  // Roles which cannot be named (WAI-ARIA 5.2.8.6): paragraphs, captions, and elements with no role of
+  // their own, which are generic, except a link.
+  const namable = !roles.some((role) => role === "paragraph" || role === "caption") && (roles.length > 0 || (tagName === "a" && el.hasAttribute("href")));
   let name: string | null = null;
   let nameLanguage = "";
   let titleIsName = false;
@@ -180,7 +183,7 @@ export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
     description = attributeText(el, "title") || null;
   }
 
-  return { name, nameLanguage, description, visible: true };
+  return namable ? { name, nameLanguage, description, visible: true } : { name: null, nameLanguage: "", description, visible: true };
 }
 
 const ssmlTags: Record<string, [string, Record<string, string>?]> = {

@@ -5,10 +5,10 @@
       "role": ["listItem"],
       "children": [
         {
+          "description": "Sidebar",
           "text": {
             "plain": "One."
-          },
-          "name": "Sidebar"
+          }
         }
       ]
     }

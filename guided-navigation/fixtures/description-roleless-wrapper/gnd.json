@@ -1,4 +1,5 @@
 {
+  "description": "Sidebar",
   "children": [
     {
       "role": ["paragraph"],
@@ -12,6 +13,5 @@
         "plain": "Two."
       }
     }
-  ],
-  "name": "Sidebar"
+  ]
 }
