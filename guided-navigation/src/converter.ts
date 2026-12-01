@@ -245,7 +245,7 @@ export class Converter {
       return true;
     }
     if (tagName === "a" && (roles.includes("glossref") || roles.includes("biblioref")) && el.getAttribute("href")) {
-      reference(this, el, roles, name, nameLanguage);
+      reference(this, el, roles, name, description);
       return true;
     }
     if (tagName === "a" && el.getAttribute("href")) {
@@ -254,7 +254,7 @@ export class Converter {
       // enclosing block (the usual case for list items), the hoist rule
       // promotes it onto that block; otherwise it becomes an inline SSML
       // placeholder like any other embedded object.
-      link(this, el, roles, name, nameLanguage);
+      link(this, el, roles, name, description);
       return true;
     }
     if (tagName === "img") {

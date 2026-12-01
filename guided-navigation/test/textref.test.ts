@@ -162,10 +162,12 @@ test("a link's textref locates the link itself, never its href", () => {
   expect(decodeTextref(link)?.cssSelector).toBeTruthy();
 });
 
-test("an ARIA-labelled link that is its block's sole content stays an object of its own", () => {
+test("an ARIA-named link keeps its content, and stays an object of its own to carry its name", () => {
   const [p] = parseMarkup('<p><a href="x.xhtml" aria-label="Go">Cover</a></p>');
   expect(p.text).toBe(undefined);
-  expect(isAriaSubstituted(p.children![0])).toBe(true);
+  expect(p.children![0].text?.plain).toBe("Cover");
+  expect(p.children![0].name).toBe("Go");
+  expect(isAriaSubstituted(p.children![0])).toBe(false);
 });
 
 test("a list item's sole link becomes the item's own text", () => {

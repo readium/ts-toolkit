@@ -19,6 +19,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - `aria-hidden` and `role` values compare case-insensitively, and the first recognized `role` token wins, so `role="img presentation"` is an image
 - `role="presentation"` or `"none"` is ignored on an element with `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-description` or `aria-details` ([WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none)), and a presentational element has no name or description
 - The `xml:lang` fixtures check a paragraph's language instead of an image's `alt`
+- **Breaking:** a link, glossref or biblioref named by `aria-label` or `aria-labelledby` keeps its own text and carries the label as its `name`, as a link's children aren't presentational in WAI-ARIA. `substitutedOwnSelector` is removed, and `isAriaSubstituted` now only applies to pagebreaks
 - **Breaking:** a figure named by `aria-label` or `aria-labelledby` keeps its content and its figcaption, with the figcaption's references in place. A name only replaces the content of an image (`img`, `role="img"`, `<svg>`), whose children [WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#childrenArePresentational) makes presentational
 
 ### Added

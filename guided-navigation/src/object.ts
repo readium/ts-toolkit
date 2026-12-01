@@ -32,17 +32,9 @@ const contentFreeRoles: readonly GndRole[] = ["math", "separator"];
 export const ariaSubstitutedBuilders = new WeakSet<ObjBuilder>();
 const ariaSubstitutedNodes = new WeakSet<GuidedNavigationObject>();
 
-// A substituted link's own CSS selector, its box when no textref locates it (set only by link()).
-export const substitutedOwnSelectorBuilders = new WeakMap<ObjBuilder, string>();
-const substitutedOwnSelectorNodes = new WeakMap<GuidedNavigationObject, string>();
-
 // Only objects produced by this module's parseMarkup()/makeGnd() carry this; an object deserialized from JSON never does.
 export function isAriaSubstituted(node: GuidedNavigationObject): boolean {
   return ariaSubstitutedNodes.has(node);
-}
-
-export function substitutedOwnSelector(node: GuidedNavigationObject): string | undefined {
-  return substitutedOwnSelectorNodes.get(node);
 }
 
 export function isEmptyObj(o: ObjBuilder): boolean {
@@ -171,7 +163,5 @@ export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigatio
     description: o.description || undefined,
   });
   if (ariaSubstitutedBuilders.has(o)) ariaSubstitutedNodes.add(node);
-  const ownSelector = substitutedOwnSelectorBuilders.get(o);
-  if (ownSelector) substitutedOwnSelectorNodes.set(node, ownSelector);
   return node;
 }
