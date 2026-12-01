@@ -346,12 +346,6 @@ function computeAttrRoles(el: Element): { attrRoles: GndRole[]; presentational: 
   return { attrRoles, presentational };
 }
 
-// Whether el's role was explicitly authored (`role=`/`epub:type`), not just
-// inferred from its tag — e.g. a credit line vs. a plain `<p>`/`<pre>`.
-export function hasExplicitRole(el: Element): boolean {
-  const { attrRoles, presentational } = computeAttrRoles(el);
-  return attrRoles.length > 0 || presentational;
-}
 
 export function extractNodeRoles(el: Element): GndRole[] {
   const roles: GndRole[] = [];

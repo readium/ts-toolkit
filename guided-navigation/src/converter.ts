@@ -1,6 +1,6 @@
 import type { GuidedNavigationObject } from "@readium/shared";
 import type { GndRole } from "./types.ts";
-import { extractNodeRoles, hasExplicitRole } from "./roles.ts";
+import { extractNodeRoles } from "./roles.ts";
 import {
   extractNodeAria,
   normalizedNodeText,
@@ -173,19 +173,15 @@ export class Converter {
     return builders.map(finalizeToGuidedNavigationObject);
   }
 
-  // An explicit-role descendant is content in its own right and skips
-  // inherited `noText` — except `caption`, which the figure's ARIA name replaces.
-  private descend(el: Element, roles: GndRole[]) {
+  private descend(el: Element) {
     const node = new NavObject();
     node.el = el;
-    node.noText = (!hasExplicitRole(el) || roles.includes("caption")) && this.current.noText;
     this.current.children.push(node);
     this.current.hasChildBlock = true;
     this.current = node;
   }
 
   private appendChild(child: NavObject) {
-    child.noText = this.current.noText;
     this.current.children.push(child);
   }
 
@@ -232,7 +228,7 @@ export class Converter {
 
     if (tagName === "br") {
       // Within an abbreviation's expansion, a line break is only visual.
-      if (!this.current.noText && !this.textContext(el).abbr) {
+      if (!this.textContext(el).abbr) {
         this.closeSegment();
         this.segments.push({ kind: "break" });
         this.words?.push({ kind: "break" });
@@ -310,12 +306,11 @@ export class Converter {
 
     this.flushText();
     if (!isInlineTag(tagName)) this.words?.push({ kind: "break" });
-    this.descend(el, roles);
+    this.descend(el);
 
     const cur = this.current.object;
     if (roles.length > 0) cur.role = roles;
     setNameAndDescription(cur, name, description);
-    if (name && roles.includes("figure")) this.current.noText = true;
     const id = el.getAttribute("id");
     if (id) cur.id = id;
 
@@ -374,7 +369,6 @@ export class Converter {
   }
 
   private text(node: Node) {
-    if (this.current.noText) return;
     const data = node.nodeValue ?? "";
     this.words?.push({ kind: "text", text: normalizeWhitespace(data, false) });
     if (/^\s*$/.test(data)) {
@@ -532,10 +526,6 @@ export class Converter {
     const child = new NavObject();
     child.el = el;
     child.object = object;
-    if (this.current.noText) {
-      this.appendChild(child);
-      return;
-    }
     this.closeSegment();
     this.pendingChildren.push(child);
     this.segments.push({

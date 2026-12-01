@@ -833,7 +833,7 @@
     "id": "figure-aria-label-caption",
     "dir": "figure-aria-label-caption",
     "role": "figure",
-    "description": "A figure with an aria-label and a figcaption — the label becomes the figure's name and replaces its content, figcaption included",
+    "description": "A figure with an aria-label and a figcaption — the label becomes the figure's name, and its content and figcaption stay",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1006,6 +1006,16 @@
     "description": "figure role via epub:type=\"figure\" on a neutral <div> (isolating the epub:type code path from the native <figure> tag mapping), containing an image — the only encoding of this role previously untested",
     "files": {
       "input": "input.xhtml",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-labelledby-caption-noteref",
+    "dir": "figure-labelledby-caption-noteref",
+    "role": "figure",
+    "description": "A figure named by its <figcaption>, which holds a noteref",
+    "files": {
+      "input": "input.html",
       "gnd": "gnd.json"
     }
   },

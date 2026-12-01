@@ -100,7 +100,6 @@ export class NavObject {
   el?: Element;
   object: ObjBuilder = {};
   children: NavObject[] = [];
-  noText = false;
   hasChildBlock = false;
 
   // `selfTextref` references this object's own element, for objects that would otherwise lack the schema's required content.

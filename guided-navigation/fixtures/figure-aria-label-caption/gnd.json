@@ -5,6 +5,12 @@
       "role": ["image"],
       "imgref": "cat.png",
       "name": "A cat"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "Fig. 1"
+      }
     }
   ],
   "name": "A cat face"
