@@ -693,7 +693,7 @@
     "id": "description-roleless-lone-child",
     "dir": "description-roleless-lone-child",
     "role": "description",
-    "description": "A lone roleless child with a name is not hoisted into its parent",
+    "description": "A lone roleless child with a description is not hoisted into its parent",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -703,7 +703,7 @@
     "id": "description-roleless-wrapper",
     "dir": "description-roleless-wrapper",
     "role": "description",
-    "description": "A roleless wrapper with a name is kept as an object, not spliced into its parent",
+    "description": "A roleless wrapper with a description is kept as an object, not spliced into its parent",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1890,16 +1890,6 @@
     }
   },
   {
-    "id": "language-pagebreak-label",
-    "dir": "language-pagebreak-label",
-    "role": "pagebreak",
-    "description": "A pagebreak's label is in its element's language",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
     "id": "language-xml-lang-empty-html-inherits",
     "dir": "language-xml-lang-empty-html-inherits",
     "role": "language",
@@ -2244,6 +2234,16 @@
     "dir": "noteref-after-closing-straight-quote-split",
     "role": "noteref",
     "description": "A straight quote closing a quotation opened in a previous text object, as in fixed layouts, isn't taken for an opening one",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "noteref-aria-label",
+    "dir": "noteref-aria-label",
+    "role": "noteref",
+    "description": "A noteref with an aria-label keeps its own text and carries the label as its name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"

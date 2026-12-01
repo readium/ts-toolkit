@@ -1,0 +1,26 @@
+{
+  "role": ["paragraph"],
+  "text": {
+    "language": "en",
+    "plain": "Built in 1698.",
+    "ssml": "Built in 1698<readium:noteref id=\"n1\" />."
+  },
+  "children": [
+    {
+      "role": ["noteref"],
+      "id": "n1",
+      "text": {
+        "plain": "1"
+      },
+      "children": [
+        {
+          "role": ["footnote"],
+          "text": {
+            "plain": "Rebuilt in 1709."
+          }
+        }
+      ],
+      "name": "Footnote 1"
+    }
+  ]
+}

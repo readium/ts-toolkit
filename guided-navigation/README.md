@@ -117,14 +117,12 @@ The lower-level pieces are exported too: `encodeCssSelectorFragment(selector)`/`
 - Empty/presentational/`aria-hidden`/`hidden` content and role-less wrapper `<div>`s are dropped from the tree, not kept as empty nodes.
 - A block whose only child has no role/id/ref of its own gets that child's text hoisted into it: `<p><em>Cover</em></p>` → `{ role: ["paragraph"], text: { plain: "Cover" } }`, not a nested anonymous child. A child carrying its own ref, name or description is never hoisted: `<p><a href="..." aria-label="Go">Cover</a></p>` → `{ role: ["paragraph"], children: [{ text: { plain: "Cover" }, name: "Go" }] }`.
 
-A pagebreak's `text` can come from `aria-label`/`aria-labelledby` instead of the element's content, so it isn't on the page. `isAriaSubstituted(object)` tells such objects apart. It only knows about objects returned by `parseMarkup`/`makeGnd`, not deserialized ones.
-
 ## Footnotes and pagebreaks
 
 Both are read out of narrative order, so the converter handles them specially:
 
 - **`noteref`** (`<a role="doc-noteref" href="#note1">`) resolves its `href` and embeds the target's whole subtree as `children` — no second lookup needed. Unresolvable hrefs get a plain `textref` child instead. The footnote is suppressed from also appearing at its original location — except when that location is inside an `endnotes` section, where it's kept so the section's own list isn't left silent. The kept footnote keeps its id, and the noteref gets a generated one (`noteref1`…) instead.
-- **`pagebreak`** (`<span epub:type="pagebreak" title="42">`) carries its label as `text`. Mid-sentence, it's a `<readium:pagebreak id="..." />` placeholder in that sentence's `ssml`, with the pagebreak node as a sibling `children` entry.
+- **`pagebreak`** (`<span epub:type="pagebreak" title="42">`) carries its label (`aria-labelledby`, `aria-label` or `title`) as `name`, and its own content as `text` only when it has no label. Mid-sentence, it's a `<readium:pagebreak id="..." />` placeholder in that sentence's `ssml`, with the pagebreak node as a sibling `children` entry.
 
 ## Roles
 

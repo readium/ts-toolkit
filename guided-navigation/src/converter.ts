@@ -215,7 +215,7 @@ export class Converter {
     if (this.suppressed.has(el) && el !== this.allowNode) return true;
 
     const roles = extractNodeRoles(el);
-    const { name, nameLanguage, description, visible } = extractNodeAria(el, roles);
+    const { name, description, visible } = extractNodeAria(el, roles);
     if (!visible && el !== this.allowNode) return true;
 
     if (
@@ -238,10 +238,10 @@ export class Converter {
     }
 
     if (roles.includes("pagebreak")) {
-      return !pagebreak(this, el, name, nameLanguage, roles);
+      return !pagebreak(this, el, name, description, roles);
     }
     if (tagName === "a" && roles.includes("noteref") && el.getAttribute("href")) {
-      noteref(this, el, roles);
+      noteref(this, el, roles, name, description);
       return true;
     }
     if (tagName === "a" && (roles.includes("glossref") || roles.includes("biblioref")) && el.getAttribute("href")) {

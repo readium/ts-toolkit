@@ -19,7 +19,9 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - `aria-hidden` and `role` values compare case-insensitively, and the first recognized `role` token wins, so `role="img presentation"` is an image
 - `role="presentation"` or `"none"` is ignored on an element with `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-description` or `aria-details` ([WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none)), and a presentational element has no name or description
 - The `xml:lang` fixtures check a paragraph's language instead of an image's `alt`
-- **Breaking:** a link, glossref or biblioref named by `aria-label` or `aria-labelledby` keeps its own text and carries the label as its `name`, as a link's children aren't presentational in WAI-ARIA. `substitutedOwnSelector` is removed, and `isAriaSubstituted` now only applies to pagebreaks
+- A noteref's `aria-label` or `aria-labelledby` is its `name`, like a link's. It was dropped before
+- **Breaking:** a pagebreak's label (`aria-labelledby`, `aria-label` or `title`) is its `name`, no longer its `text`, as its children are presentational in DPUB-ARIA. Its own content is its `text` only when it has no label. `isAriaSubstituted` is removed: nothing in an object's `text` comes from elsewhere than the page
+- **Breaking:** a link, glossref or biblioref named by `aria-label` or `aria-labelledby` keeps its own text and carries the label as its `name`, as a link's children aren't presentational in WAI-ARIA. `substitutedOwnSelector` is removed
 - Elements whose ARIA role can't be named ([WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#namefromprohibited)) get no `name`: paragraphs, captions, and elements with no role of their own other than links, e.g. a plain `<div>` or `<span>`. Their description is kept
 - **Breaking:** a figure named by `aria-label` or `aria-labelledby` keeps its content and its figcaption, with the figcaption's references in place. A name only replaces the content of an image (`img`, `role="img"`, `<svg>`), whose children [WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#childrenArePresentational) makes presentational
 
@@ -30,10 +32,11 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - Fixtures for an image named by its figure's figcaption, and one that isn't because the figure holds other content
 - Fixtures from the Swift toolkit's accessibility cases for images, SVG, audio, video and tables
 - Fixture for a figure named by its figcaption, which holds a noteref
+- Fixture for a noteref with an `aria-label`
 
 ### Removed
 
-- Fixtures for the language of an `alt`, `aria-labelledby` or `aria-describedby` text, which names and descriptions no longer carry
+- Fixtures for the language of an `alt`, `aria-labelledby` or `aria-describedby` text, or of a pagebreak's label, which names and descriptions no longer carry
 
 ## [1.5.0] – 2026-11-24
 

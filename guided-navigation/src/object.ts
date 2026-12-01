@@ -27,16 +27,6 @@ export function setNameAndDescription(o: ObjBuilder, name: string | null, descri
 // `separator` (e.g. `<hr>`) is content-free by design.
 const contentFreeRoles: readonly GndRole[] = ["math", "separator"];
 
-// Marks text substituted from aria-label/aria-labelledby rather than the
-// element's own content — the Node set mirrors the Builder one across finalizeToGuidedNavigationObject().
-export const ariaSubstitutedBuilders = new WeakSet<ObjBuilder>();
-const ariaSubstitutedNodes = new WeakSet<GuidedNavigationObject>();
-
-// Only objects produced by this module's parseMarkup()/makeGnd() carry this; an object deserialized from JSON never does.
-export function isAriaSubstituted(node: GuidedNavigationObject): boolean {
-  return ariaSubstitutedNodes.has(node);
-}
-
 export function isEmptyObj(o: ObjBuilder): boolean {
   if (o.role?.some((role) => contentFreeRoles.includes(role))) return false;
   return (
@@ -71,11 +61,9 @@ function isChildrenOnly(o: ObjBuilder): boolean {
 // A lone child with no role/id/ref of its own: its text is hoisted into the
 // parent object directly, e.g. a paragraph wrapping plain emphasis becomes
 // {role, text} rather than nesting an anonymous child. A child carrying its
-// own ref is never hoisted: merging would discard one of the two refs.
-// Substituted text isn't on the page, so it never becomes its parent's text.
+// own ref, name or description is never hoisted: merging would give them to its parent.
 export function isHoistable(o: ObjBuilder): boolean {
   return (
-    !ariaSubstitutedBuilders.has(o) &&
     !(o.role && o.role.length > 0) &&
     !o.id &&
     !o.name &&
@@ -150,7 +138,7 @@ function hasRequiredContent(o: ObjBuilder): boolean {
 }
 
 export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigationObject {
-  const node = new GuidedNavigationObject({
+  return new GuidedNavigationObject({
     id: o.id || undefined,
     textref: o.textref || undefined,
     imgref: o.imgref || undefined,
@@ -162,6 +150,4 @@ export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigatio
     name: o.name || undefined,
     description: o.description || undefined,
   });
-  if (ariaSubstitutedBuilders.has(o)) ariaSubstitutedNodes.add(node);
-  return node;
 }

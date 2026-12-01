@@ -5,28 +5,20 @@
 import type { GndRole } from "./types.ts";
 import { ssmlAttrEscape } from "@readium/helpers";
 import { normalizedNodeText } from "./a11y.ts";
-import { normalizeWhitespace, textIsEmpty } from "./text.ts";
-import { type ObjBuilder, ariaSubstitutedBuilders, isHoistable, setNameAndDescription } from "./object.ts";
+import { type ObjBuilder, isHoistable, setNameAndDescription } from "./object.ts";
 import { hasElementChild, isAncestorOf } from "./dom.ts";
-import { nodeLanguage } from "./language.ts";
 import { Converter, type Segment } from "./converter.ts";
 import { selectorForElement, textrefForSelector } from "./selectorGenerator.ts";
 import { decodeIdFragment } from "./textrefFragment.ts";
 
 // Returns true if el's children should still be descended into (a
 // pagebreak with element children of its own, in HTML parsing).
-export function pagebreak(converter: Converter, el: Element, aria: string | null, ariaLanguage: string, roles: GndRole[]): boolean {
+// Its label is its name, as its children are presentational (DPUB-ARIA); its own text is used only without one.
+export function pagebreak(converter: Converter, el: Element, name: string | null, description: string | null, roles: GndRole[]): boolean {
   const obj: ObjBuilder = { role: roles };
-  const title = normalizeWhitespace(el.getAttribute("title") ?? "", true).trim();
-  if (title) {
-    obj.text = { plain: title, ssml: "", language: nodeLanguage(el) };
-  } else if (aria) {
-    obj.text = { plain: aria, ssml: "", language: ariaLanguage };
-    ariaSubstitutedBuilders.add(obj);
-  }
-  const labelled = !!(obj.text && !textIsEmpty(obj.text));
-  const descend = !converter.xmlParsed && (hasElementChild(el) || (labelled && el.firstChild !== null));
-  if (!labelled && !descend) {
+  setNameAndDescription(obj, name, description);
+  const descend = !converter.xmlParsed && (hasElementChild(el) || (!!name && el.firstChild !== null));
+  if (!name && !descend) {
     const { text, language } = normalizedNodeText(el);
     if (text) obj.text = { plain: text, ssml: "", language };
   }
@@ -37,8 +29,9 @@ export function pagebreak(converter: Converter, el: Element, aria: string | null
   return descend;
 }
 
-export function noteref(converter: Converter, el: Element, roles: GndRole[]): void {
+export function noteref(converter: Converter, el: Element, roles: GndRole[], name: string | null, description: string | null): void {
   const obj: ObjBuilder = { role: roles };
+  setNameAndDescription(obj, name, description);
   const { text, language } = normalizedNodeText(el);
   if (text) obj.text = { plain: text, ssml: "", language };
 

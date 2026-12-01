@@ -1,4 +1,3 @@
-import { isAriaSubstituted } from "../src/object.ts";
 import { parseMarkup } from "../src/converter.ts";
 import {
   encodeCssSelectorFragment,
@@ -167,7 +166,6 @@ test("an ARIA-named link keeps its content, and stays an object of its own to ca
   expect(p.text).toBe(undefined);
   expect(p.children![0].text?.plain).toBe("Cover");
   expect(p.children![0].name).toBe("Go");
-  expect(isAriaSubstituted(p.children![0])).toBe(false);
 });
 
 test("a list item's sole link becomes the item's own text", () => {
