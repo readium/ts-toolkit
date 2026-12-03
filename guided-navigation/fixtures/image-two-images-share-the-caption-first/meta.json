@@ -1,0 +1,12 @@
+{
+  "id": "image-two-images-share-the-caption-first",
+  "description": "Swift accessibility case: Two images in one figure share the caption (first image)",
+  "role": "image",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

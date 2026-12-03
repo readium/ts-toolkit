@@ -1,0 +1,11 @@
+{
+  "role": ["body"],
+  "children": [
+    {
+      "role": ["paragraph", "description"],
+      "text": {
+        "plain": "The keeper climbs the last steps of the lighthouse, lantern in hand."
+      }
+    }
+  ]
+}

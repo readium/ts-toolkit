@@ -1,0 +1,10 @@
+{
+  "id": "svg-nested-title-is-ignored",
+  "description": "Swift accessibility case: A title nested in a g does not count",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

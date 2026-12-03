@@ -3,13 +3,8 @@
   "children": [
     {
       "role": ["image"],
-      "description": {
-        "text": {
-          "language": "fr",
-          "plain": "Un chien"
-        }
-      },
-      "imgref": "a.png"
+      "imgref": "a.png",
+      "name": "Un chien"
     },
     {
       "role": ["caption"],

@@ -1,0 +1,10 @@
+{
+  "id": "svg-title-names",
+  "description": "Swift accessibility case: A direct title child names the SVG",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

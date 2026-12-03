@@ -1,0 +1,11 @@
+{
+  "id": "image-describedby-beats-aria-description",
+  "description": "Swift accessibility case: aria-describedby beats aria-description",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph",
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

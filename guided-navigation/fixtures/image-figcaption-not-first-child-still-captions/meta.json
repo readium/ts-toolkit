@@ -1,0 +1,13 @@
+{
+  "id": "image-figcaption-not-first-child-still-captions",
+  "description": "Swift accessibility case: A figcaption preceded by other content still captions",
+  "role": "image",
+  "rolesCovered": [
+    "figure",
+    "paragraph",
+    "image",
+    "caption"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

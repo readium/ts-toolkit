@@ -1,0 +1,11 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "A red apple"
+      }
+    }
+  ]
+}

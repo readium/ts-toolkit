@@ -1,0 +1,11 @@
+{
+  "id": "image-describedby-cancels-presentational-role",
+  "description": "Swift accessibility case: aria-describedby cancels the presentational role",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph",
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

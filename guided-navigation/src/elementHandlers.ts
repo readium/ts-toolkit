@@ -5,28 +5,20 @@
 import type { GndRole } from "./types.ts";
 import { ssmlAttrEscape } from "@readium/helpers";
 import { normalizedNodeText } from "./a11y.ts";
-import { normalizeWhitespace, textIsEmpty } from "./text.ts";
-import { type ObjBuilder, ariaSubstitutedBuilders, isHoistable, substitutedOwnSelectorBuilders } from "./object.ts";
+import { type ObjBuilder, isHoistable, setNameAndDescription } from "./object.ts";
 import { hasElementChild, isAncestorOf } from "./dom.ts";
-import { nodeLanguage } from "./language.ts";
 import { Converter, type Segment } from "./converter.ts";
 import { selectorForElement, textrefForSelector } from "./selectorGenerator.ts";
 import { decodeIdFragment } from "./textrefFragment.ts";
 
 // Returns true if el's children should still be descended into (a
 // pagebreak with element children of its own, in HTML parsing).
-export function pagebreak(converter: Converter, el: Element, aria: string | null, ariaLanguage: string, roles: GndRole[]): boolean {
+// Its label is its name, as its children are presentational (DPUB-ARIA); its own text is used only without one.
+export function pagebreak(converter: Converter, el: Element, name: string | null, description: string | null, roles: GndRole[]): boolean {
   const obj: ObjBuilder = { role: roles };
-  const title = normalizeWhitespace(el.getAttribute("title") ?? "", true).trim();
-  if (title) {
-    obj.text = { plain: title, ssml: "", language: nodeLanguage(el) };
-  } else if (aria) {
-    obj.text = { plain: aria, ssml: "", language: ariaLanguage };
-    ariaSubstitutedBuilders.add(obj);
-  }
-  const labelled = !!(obj.text && !textIsEmpty(obj.text));
-  const descend = !converter.xmlParsed && (hasElementChild(el) || (labelled && el.firstChild !== null));
-  if (!labelled && !descend) {
+  setNameAndDescription(obj, name, description);
+  const descend = !converter.xmlParsed && (hasElementChild(el) || (!!name && el.firstChild !== null));
+  if (!name && !descend) {
     const { text, language } = normalizedNodeText(el);
     if (text) obj.text = { plain: text, ssml: "", language };
   }
@@ -37,8 +29,9 @@ export function pagebreak(converter: Converter, el: Element, aria: string | null
   return descend;
 }
 
-export function noteref(converter: Converter, el: Element, roles: GndRole[]): void {
+export function noteref(converter: Converter, el: Element, roles: GndRole[], name: string | null, description: string | null): void {
   const obj: ObjBuilder = { role: roles };
+  setNameAndDescription(obj, name, description);
   const { text, language } = normalizedNodeText(el);
   if (text) obj.text = { plain: text, ssml: "", language };
 
@@ -73,15 +66,15 @@ export function noteref(converter: Converter, el: Element, roles: GndRole[]): vo
   converter.placeholder(el, "noteref", obj, { candidateID: candidateID || undefined });
 }
 
-export function link(converter: Converter, el: Element, roles: GndRole[], aria: string | null, ariaLanguage: string): void {
-  const { obj, words } = linkObject(converter, el, roles, aria, ariaLanguage);
+export function link(converter: Converter, el: Element, roles: GndRole[], name: string | null, description: string | null): void {
+  const { obj, words } = linkObject(converter, el, roles, name, description);
   // A backlink is navigation, not part of the text it follows.
   converter.placeholder(el, roles[0] ?? "link", obj, { words: roles.includes("backlink") ? undefined : words });
 }
 
 // A glossref or biblioref: a link that also embeds its same-document target, like a noteref its footnote.
-export function reference(converter: Converter, el: Element, roles: GndRole[], aria: string | null, ariaLanguage: string): void {
-  const { obj, words } = linkObject(converter, el, roles, aria, ariaLanguage);
+export function reference(converter: Converter, el: Element, roles: GndRole[], name: string | null, description: string | null): void {
+  const { obj, words } = linkObject(converter, el, roles, name, description);
   const href = el.getAttribute("href") ?? "";
   if (href.startsWith("#")) {
     const target = converter.ids.get(decodeIdFragment(href) ?? href.slice(1));
@@ -101,34 +94,29 @@ export function reference(converter: Converter, el: Element, roles: GndRole[], a
 }
 
 // A link's content is converted like any other: its text, inline semantics and objects become the link's own.
+// Its name doesn't replace that content, as a link's children aren't presentational (WAI-ARIA).
 // `words`: the link's pieces of the plain text of the sentence it sits in.
 function linkObject(
   converter: Converter,
   el: Element,
   roles: GndRole[],
-  aria: string | null,
-  ariaLanguage: string,
+  name: string | null,
+  description: string | null,
 ): { obj: ObjBuilder; words: Segment[] } {
   const obj: ObjBuilder = {};
   if (roles.length > 0) obj.role = roles;
-  const words: Segment[] = aria ? [{ kind: "text", text: aria }] : [];
-  if (aria) {
-    obj.text = { plain: aria, ssml: "", language: ariaLanguage };
-    ariaSubstitutedBuilders.add(obj);
-    const selector = selectorForElement(el, converter.selectorRoot, converter.selectorRootAnchor);
-    if (selector) substitutedOwnSelectorBuilders.set(obj, selector);
-  } else {
-    const sub = converter.spawnChild(el, 0);
-    sub.words = words;
-    sub.convertChildren(el);
-    const content = sub.resultBuilders();
-    // A lone hoistable result is the content's own text; anything else is objects of its own.
-    if (content.length === 1 && content[0].text && isHoistable(content[0])) {
-      obj.text = content[0].text;
-      if (content[0].children) obj.children = content[0].children;
-    } else if (content.length > 0) {
-      obj.children = content;
-    }
+  setNameAndDescription(obj, name, description);
+  const words: Segment[] = [];
+  const sub = converter.spawnChild(el, 0);
+  sub.words = words;
+  sub.convertChildren(el);
+  const content = sub.resultBuilders();
+  // A lone hoistable result is the content's own text; anything else is objects of its own.
+  if (content.length === 1 && content[0].text && isHoistable(content[0])) {
+    obj.text = content[0].text;
+    if (content[0].children) obj.children = content[0].children;
+  } else if (content.length > 0) {
+    obj.children = content;
   }
   return { obj, words };
 }

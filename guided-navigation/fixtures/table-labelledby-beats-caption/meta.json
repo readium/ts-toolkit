@@ -1,0 +1,15 @@
+{
+  "id": "table-labelledby-beats-caption",
+  "description": "Swift accessibility case: aria-labelledby beats the caption",
+  "role": "table",
+  "rolesCovered": [
+    "paragraph",
+    "table",
+    "caption",
+    "row",
+    "columnheader",
+    "cell"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "image-inside-the-figcaption-has-no-caption",
+  "description": "Swift accessibility case: An image inside the figcaption is not captioned by it",
+  "role": "image",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

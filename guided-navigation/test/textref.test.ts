@@ -1,4 +1,3 @@
-import { isAriaSubstituted } from "../src/object.ts";
 import { parseMarkup } from "../src/converter.ts";
 import {
   encodeCssSelectorFragment,
@@ -92,9 +91,9 @@ test("an object with only a role gets a textref to its own element even with tex
   expect(decodeCssSelectorFragment(separator.textref)).toBe("hr");
 });
 
-test("an object with only a role and a description gets a textref to its own element even with textrefs off", () => {
+test("an object with only a role and a name gets a textref to its own element even with textrefs off", () => {
   const [image] = parseMarkup('<span role="img" aria-label="Four stars">★★★★</span>');
-  expect(image.description?.text?.plain).toBe("Four stars");
+  expect(image.name).toBe("Four stars");
   expect(decodeCssSelectorFragment(image.textref)).toBe("span");
 });
 
@@ -134,18 +133,18 @@ test("textrefs: ['leaf-text'] treats a roleless <div> with a child block the sam
   expect(leading.map((o) => o.textref)).toEqual([undefined, undefined]);
 });
 
-test("MathML is carried as SSML in the MathML namespace, keeping its alttext as description and a textref to its element", () => {
+test("MathML is carried as SSML in the MathML namespace, keeping its alttext as name and a textref to its element", () => {
   const [math] = parseMarkup('<math alttext="x squared"><msup><mi>x</mi><mn>2</mn></msup></math>');
   expect(math.text?.ssml).toBe('<math xmlns="http://www.w3.org/1998/Math/MathML" alttext="x squared"><msup><mi>x</mi><mn>2</mn></msup></math>');
   expect(math.text?.plain).toBe(undefined);
-  expect(math.description?.text?.plain).toBe("x squared");
+  expect(math.name).toBe("x squared");
   expect(decodeCssSelectorFragment(math.textref)).toBe("math");
 });
 
-test("role=\"math\" on non-MathML markup carries its content as plain text and its aria-label as description", () => {
+test("role=\"math\" on non-MathML markup carries its content as plain text and its aria-label as name", () => {
   const [math] = parseMarkup('<span role="math" aria-label="x squared">x²</span>');
   expect(math.text?.plain).toBe("x²");
-  expect(math.description?.text?.plain).toBe("x squared");
+  expect(math.name).toBe("x squared");
   expect(decodeCssSelectorFragment(math.textref)).toBe("span");
 });
 
@@ -162,10 +161,11 @@ test("a link's textref locates the link itself, never its href", () => {
   expect(decodeTextref(link)?.cssSelector).toBeTruthy();
 });
 
-test("an ARIA-labelled link that is its block's sole content stays an object of its own", () => {
+test("an ARIA-named link keeps its content, and stays an object of its own to carry its name", () => {
   const [p] = parseMarkup('<p><a href="x.xhtml" aria-label="Go">Cover</a></p>');
   expect(p.text).toBe(undefined);
-  expect(isAriaSubstituted(p.children![0])).toBe(true);
+  expect(p.children![0].text?.plain).toBe("Cover");
+  expect(p.children![0].name).toBe("Go");
 });
 
 test("a list item's sole link becomes the item's own text", () => {

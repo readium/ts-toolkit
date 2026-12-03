@@ -1,6 +1,6 @@
 {
   "id": "table-caption-element-html-native",
-  "description": "A native <table><caption> with no explicit aria-labelledby — the caption becomes a separate child node with role \"caption\", not folded into the table's own description. Contrast with table-caption (explicit aria-label, which populates description) and table-caption-role-aria (the same via role=\"caption\")",
+  "description": "A native <table><caption> with no ARIA name — the caption names the table and stays a caption child. Contrast with table-caption-role-aria, where role=\"caption\" names nothing",
   "role": "table",
   "rolesCovered": [
     "table",

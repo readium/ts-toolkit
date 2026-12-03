@@ -1,0 +1,27 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["figure"],
+      "children": [
+        {
+          "role": ["image"],
+          "imgref": "assets/apple.png",
+          "name": "Alt"
+        },
+        {
+          "role": ["caption"],
+          "text": {
+            "plain": "Inner"
+          }
+        }
+      ]
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "Outer"
+      }
+    }
+  ]
+}

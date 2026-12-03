@@ -1,0 +1,10 @@
+{
+  "id": "audio-has-no-host-language-source",
+  "description": "Swift accessibility case: Fallback content never names an audio",
+  "role": "audio",
+  "rolesCovered": [
+    "audio"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

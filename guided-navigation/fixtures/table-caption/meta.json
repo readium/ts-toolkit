@@ -1,6 +1,6 @@
 {
   "id": "table-caption",
-  "description": "A table with an accessible name via aria-label — the {description} branch of table's own announcement template. A native <caption> stays a caption child instead (see table-caption-element-html-native)",
+  "description": "A table with an accessible name via aria-label and no caption",
   "role": "table",
   "rolesCovered": [
     "table",

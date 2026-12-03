@@ -1,0 +1,24 @@
+{
+  "role": ["table"],
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "language": "en",
+        "ssml": "<sub alias=\"World Health Organization\">WHO</sub> members"
+      }
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "France"
+          }
+        }
+      ]
+    }
+  ],
+  "name": "WHO members"
+}

@@ -1,6 +1,6 @@
 {
   "id": "panel-role-img-labelled",
-  "description": "A panel with role=\"img\" and an aria-label — the label becomes its description and its balloon is kept, unlike an image",
+  "description": "A panel with role=\"img\" and an aria-label — the label becomes its name and its balloon is kept, unlike an image",
   "role": "panel",
   "rolesCovered": [
     "panel",

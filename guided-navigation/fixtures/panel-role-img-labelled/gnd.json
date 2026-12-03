@@ -3,11 +3,6 @@
   "children": [
     {
       "role": ["image", "panel"],
-      "description": {
-        "text": {
-          "plain": "The keeper at the top of the stairs"
-        }
-      },
       "children": [
         {
           "role": ["paragraph", "bubble"],
@@ -15,7 +10,8 @@
             "plain": "The keeper says: \"Nearly there.\""
           }
         }
-      ]
+      ],
+      "name": "The keeper at the top of the stairs"
     }
   ]
 }

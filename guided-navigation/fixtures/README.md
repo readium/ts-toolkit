@@ -90,8 +90,8 @@ fixture's markup exercises, so that coverage tracking in
 
 Every object in `gnd.json` is valid against the
 [Guided Navigation schema](https://readium.org/guided-navigation/schema/document.schema.json):
-`text` is always a text object (`{ "plain": ... }`), `description` a
-description object (`{ "text": { "plain": ... } }`), and every object has
+`text` is always a text object (`{ "plain": ... }`), `name` and
+`description` are plain strings, and every object has
 at least one of `audioref`, `imgref`, `textref`, `videoref`, `text` or
 `children`.
 

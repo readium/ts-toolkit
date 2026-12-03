@@ -1,0 +1,14 @@
+{
+  "id": "table-caption-block-content",
+  "description": "A <caption> holding several paragraphs",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "caption",
+    "paragraph",
+    "row",
+    "cell"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

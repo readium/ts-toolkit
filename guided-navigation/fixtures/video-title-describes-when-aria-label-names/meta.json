@@ -1,0 +1,10 @@
+{
+  "id": "video-title-describes-when-aria-label-names",
+  "description": "Swift accessibility case: title describes a video named by aria-label",
+  "role": "video",
+  "rolesCovered": [
+    "video"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

@@ -1,0 +1,44 @@
+{
+  "children": [
+    {
+      "role": ["figure"],
+      "children": [
+        {
+          "role": ["image"],
+          "imgref": "lens.png",
+          "name": "A lens"
+        },
+        {
+          "role": ["caption"],
+          "text": {
+            "language": "en",
+            "plain": "A Fresnel lens",
+            "ssml": "A <readium:glossref id=\"glossref1\" />"
+          },
+          "children": [
+            {
+              "role": ["glossref"],
+              "id": "glossref1",
+              "text": {
+                "plain": "Fresnel lens"
+              },
+              "children": [
+                {
+                  "text": {
+                    "plain": "A compact lens made of concentric rings."
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g1",
+      "text": {
+        "plain": "A compact lens made of concentric rings."
+      }
+    }
+  ]
+}

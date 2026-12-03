@@ -1,6 +1,6 @@
 {
   "id": "math-html-native",
-  "description": "math role via native MathML <math> markup, with a spoken-form description for read-aloud",
+  "description": "math role via native MathML <math> markup, with its alttext as the accessible name",
   "role": "math",
   "rolesCovered": [
     "math"

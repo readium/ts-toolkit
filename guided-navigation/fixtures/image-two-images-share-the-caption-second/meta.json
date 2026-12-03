@@ -1,0 +1,12 @@
+{
+  "id": "image-two-images-share-the-caption-second",
+  "description": "Swift accessibility case: …and so does the second",
+  "role": "image",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

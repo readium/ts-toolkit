@@ -1,0 +1,33 @@
+{
+  "role": ["table"],
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "language": "en",
+        "plain": "Team roster from the team page",
+        "ssml": "Team roster from <readium:link id=\"link1\" />"
+      },
+      "children": [
+        {
+          "id": "link1",
+          "text": {
+            "plain": "the team page"
+          }
+        }
+      ]
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "Ada"
+          }
+        }
+      ]
+    }
+  ],
+  "name": "Team roster from the team page"
+}

@@ -1,0 +1,5 @@
+{
+  "role": ["audio"],
+  "audioref": "assets/tone.m4a",
+  "name": "One second of silence"
+}

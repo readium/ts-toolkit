@@ -1,0 +1,10 @@
+{
+  "id": "image-labelledby-target-with-aria-label",
+  "description": "Swift accessibility case: A referenced element contributes its own aria-label",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

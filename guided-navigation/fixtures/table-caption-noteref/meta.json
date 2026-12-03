@@ -1,0 +1,14 @@
+{
+  "id": "table-caption-noteref",
+  "description": "A <caption> holding a noteref",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "caption",
+    "noteref",
+    "row",
+    "cell"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

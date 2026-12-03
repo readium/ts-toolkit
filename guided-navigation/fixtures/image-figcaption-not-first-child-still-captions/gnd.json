@@ -1,0 +1,22 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["paragraph"],
+      "text": {
+        "plain": "intro"
+      }
+    },
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "Alt"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "Cap"
+      }
+    }
+  ]
+}

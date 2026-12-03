@@ -3,9 +3,7 @@
   "children": [
     {
       "role": ["pagebreak"],
-      "text": {
-        "plain": "4"
-      }
+      "name": "4"
     },
     {
       "role": ["paragraph"],
@@ -18,9 +16,7 @@
         {
           "role": ["pagebreak"],
           "id": "pagebreak1",
-          "text": {
-            "plain": "5"
-          }
+          "name": "5"
         }
       ]
     }

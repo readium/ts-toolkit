@@ -9,25 +9,17 @@
     {
       "role": ["image"],
       "id": "image1",
-      "description": {
-        "text": {
-          "plain": "dot"
-        }
-      },
-      "textref": "#css(svg)"
+      "textref": "#css(svg)",
+      "name": "dot"
     },
     {
       "role": ["math"],
       "id": "math1",
-      "description": {
-        "text": {
-          "plain": "c"
-        }
-      },
       "textref": "#css(math)",
       "text": {
         "ssml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"c\"><mi>c</mi></math>"
-      }
+      },
+      "name": "c"
     }
   ]
 }

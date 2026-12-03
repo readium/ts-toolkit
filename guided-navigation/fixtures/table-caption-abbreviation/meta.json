@@ -1,0 +1,13 @@
+{
+  "id": "table-caption-abbreviation",
+  "description": "A <caption> holding an abbr",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "caption",
+    "row",
+    "cell"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

@@ -1,0 +1,16 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["audio"],
+      "audioref": "assets/tone.m4a",
+      "name": "Tone"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "A pure tone"
+      }
+    }
+  ]
+}

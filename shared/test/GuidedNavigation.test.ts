@@ -1,5 +1,4 @@
 import {
-  GuidedNavigationDescription,
   GuidedNavigationDocument,
   GuidedNavigationObject,
   GuidedNavigationText
@@ -84,50 +83,6 @@ describe('GuidedNavigation Tests', () => {
     });
   });
 
-  describe('GuidedNavigationDescription', () => {
-    it('handles null input', () => {
-      expect(GuidedNavigationDescription.deserialize(null)).toBeUndefined();
-    });
-
-    it('parse full JSON', () => {
-      const description = GuidedNavigationDescription.deserialize({
-        audioref: 'description.mp3#t=0,5',
-        imgref: 'image.jpg',
-        textref: 'text.html#desc',
-        videoref: 'video.mp4',
-        text: 'A cowboy is looking at the city.'
-      });
-      expect(description?.audioref).toBe('description.mp3#t=0,5');
-      expect(description?.imgref).toBe('image.jpg');
-      expect(description?.textref).toBe('text.html#desc');
-      expect(description?.videoref).toBe('video.mp4');
-      expect(description?.text?.plain).toBe('A cowboy is looking at the city.');
-    });
-
-    it('parse a plain string as text', () => {
-      expect(GuidedNavigationDescription.deserialize('A cool image')?.text?.plain).toBe('A cool image');
-      expect(GuidedNavigationDescription.deserialize('')).toBeUndefined();
-    });
-
-    it('rejects JSON with none of the refs nor text', () => {
-      expect(GuidedNavigationDescription.deserialize({})).toBeUndefined();
-      expect(GuidedNavigationDescription.deserialize({ role: ['image'] })).toBeUndefined();
-    });
-
-    it('serializes all properties correctly', () => {
-      const description = new GuidedNavigationDescription({
-        audioref: 'description.mp3',
-        videoref: 'video.mp4',
-        text: new GuidedNavigationText({ plain: 'Description' })
-      });
-      expect(description.serialize()).toEqual({
-        audioref: 'description.mp3',
-        videoref: 'video.mp4',
-        text: { plain: 'Description' }
-      });
-    });
-  });
-
   describe('GuidedNavigationObject', () => {
     it('handles null input', () => {
       expect(GuidedNavigationObject.deserialize(null)).toBeUndefined();
@@ -149,6 +104,7 @@ describe('GuidedNavigation Tests', () => {
       expect(obj?.imgref).toBeUndefined();
       expect(obj?.textref).toBeUndefined();
       expect(obj?.videoref).toBeUndefined();
+      expect(obj?.name).toBeUndefined();
       expect(obj?.description).toBeUndefined();
       expect(obj?.role).toBeUndefined();
       expect(obj?.children).toBeUndefined();
@@ -167,9 +123,8 @@ describe('GuidedNavigation Tests', () => {
           ssml: '<speak>Hello</speak>',
           language: 'en'
         },
-        description: {
-          text: 'Description'
-        },
+        name: 'Name',
+        description: 'Description',
         children: [{
           text: 'Child'
         }]
@@ -185,14 +140,27 @@ describe('GuidedNavigation Tests', () => {
       expect(obj?.text?.plain).toBe('Hello');
       expect(obj?.text?.ssml).toBe('<speak>Hello</speak>');
       expect(obj?.text?.language).toBe('en');
-      expect(obj?.description?.text?.plain).toBe('Description');
+      expect(obj?.name).toBe('Name');
+      expect(obj?.description).toBe('Description');
       expect(obj?.children).toHaveLength(1);
       expect(obj?.children?.[0].text?.plain).toBe('Child');
     });
 
-    it('rejects JSON with none of the refs, text, nor children', () => {
+    it('rejects JSON with none of the refs, text, name, description, nor children', () => {
       expect(GuidedNavigationObject.deserialize({ id: 'p1', role: ['paragraph'] })).toBeUndefined();
       expect(GuidedNavigationObject.deserialize({ children: [] })).toBeUndefined();
+      expect(GuidedNavigationObject.deserialize({ role: ['image'], name: '', description: '' })).toBeUndefined();
+    });
+
+    it('accepts JSON with only a name or a description', () => {
+      expect(GuidedNavigationObject.deserialize({ role: ['image'], name: 'A cat' })?.name).toBe('A cat');
+      expect(GuidedNavigationObject.deserialize({ role: ['image'], description: 'A cat' })?.description).toBe('A cat');
+    });
+
+    it('ignores a non-string name or description', () => {
+      const obj = GuidedNavigationObject.deserialize({ text: 'Hello', name: { text: 'A' }, description: { text: 'B' } });
+      expect(obj?.name).toBeUndefined();
+      expect(obj?.description).toBeUndefined();
     });
 
     it('accepts JSON with only children', () => {
@@ -256,9 +224,8 @@ describe('GuidedNavigation Tests', () => {
           ssml: '<speak>Hello</speak>',
           language: 'en'
         }),
-        description: new GuidedNavigationDescription({
-          text: new GuidedNavigationText({ plain: 'Description' })
-        }),
+        name: 'Name',
+        description: 'Description',
         children: [
           new GuidedNavigationObject({
             text: new GuidedNavigationText({ plain: 'Child' })
@@ -278,9 +245,8 @@ describe('GuidedNavigation Tests', () => {
           ssml: '<speak>Hello</speak>',
           language: 'en'
         },
-        description: {
-          text: { plain: 'Description' }
-        },
+        name: 'Name',
+        description: 'Description',
         children: [{
           text: { plain: 'Child' }
         }]

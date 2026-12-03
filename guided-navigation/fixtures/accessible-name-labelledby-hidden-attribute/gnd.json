@@ -4,15 +4,16 @@
       "role": ["paragraph"],
       "text": {
         "language": "en",
-        "plain": "Into speech. see glossary entry",
+        "plain": "Into speech. *",
         "ssml": "Into speech. <readium:link id=\"link1\" />"
       },
       "children": [
         {
           "id": "link1",
           "text": {
-            "plain": "see glossary entry"
-          }
+            "plain": "*"
+          },
+          "name": "see glossary entry"
         }
       ]
     },

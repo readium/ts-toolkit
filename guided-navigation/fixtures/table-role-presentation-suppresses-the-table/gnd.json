@@ -1,0 +1,45 @@
+{
+  "role": ["presentation"],
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "Quarterly revenue"
+      }
+    },
+    {
+      "role": ["presentation"],
+      "children": [
+        {
+          "role": ["presentation"],
+          "text": {
+            "plain": "Quarter"
+          }
+        },
+        {
+          "role": ["presentation"],
+          "text": {
+            "plain": "Revenue"
+          }
+        }
+      ]
+    },
+    {
+      "role": ["presentation"],
+      "children": [
+        {
+          "role": ["presentation"],
+          "text": {
+            "plain": "Q1"
+          }
+        },
+        {
+          "role": ["presentation"],
+          "text": {
+            "plain": "120"
+          }
+        }
+      ]
+    }
+  ]
+}

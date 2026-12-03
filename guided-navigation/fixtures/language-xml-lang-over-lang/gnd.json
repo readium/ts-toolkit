@@ -8,14 +8,11 @@
       }
     },
     {
-      "role": ["image"],
-      "description": {
-        "text": {
-          "language": "de",
-          "plain": "Katze"
-        }
-      },
-      "imgref": "a.png"
+      "role": ["paragraph"],
+      "text": {
+        "language": "de",
+        "plain": "Katze."
+      }
     }
   ]
 }

@@ -3,12 +3,8 @@
   "children": [
     {
       "role": ["image", "panel"],
-      "description": {
-        "text": {
-          "plain": "The keeper at the top of the stairs"
-        }
-      },
-      "textref": "#css(object)"
+      "textref": "#css(object)",
+      "name": "The keeper at the top of the stairs"
     }
   ]
 }

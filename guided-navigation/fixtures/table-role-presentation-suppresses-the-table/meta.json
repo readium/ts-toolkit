@@ -1,0 +1,11 @@
+{
+  "id": "table-role-presentation-suppresses-the-table",
+  "description": "Swift accessibility case: role=\"presentation\" suppresses the table",
+  "role": "table",
+  "rolesCovered": [
+    "presentation",
+    "caption"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

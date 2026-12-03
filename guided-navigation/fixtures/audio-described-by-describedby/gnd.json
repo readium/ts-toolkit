@@ -1,0 +1,17 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "id": "au-db",
+      "text": {
+        "plain": "One second of digital silence."
+      }
+    },
+    {
+      "role": ["audio"],
+      "description": "One second of digital silence.",
+      "audioref": "assets/tone.m4a",
+      "name": "Silent tone"
+    }
+  ]
+}

@@ -102,80 +102,6 @@ export class GuidedNavigationText {
 }
 
 /**
- * Text, audio, image or video description of a Guided Navigation Object.
- * https://readium.org/guided-navigation/schema/description.schema.json
- */
-export class GuidedNavigationDescription {
-    /** References an audio resource or a fragment of it. */
-    public readonly audioref?: string;
-
-    /** References an image or a fragment of it. */
-    public readonly imgref?: string;
-
-    /** References a textual resource or a fragment of it. */
-    public readonly textref?: string;
-
-    /** References a video resource or a fragment of it. */
-    public readonly videoref?: string;
-
-    /** Textual description. */
-    public readonly text?: GuidedNavigationText;
-
-    constructor(values: {
-        audioref?: string;
-        imgref?: string;
-        textref?: string;
-        videoref?: string;
-        text?: GuidedNavigationText;
-    }) {
-        this.audioref = values.audioref;
-        this.imgref = values.imgref;
-        this.textref = values.textref;
-        this.videoref = values.videoref;
-        this.text = values.text;
-    }
-
-    /**
-     * Deserializes a GuidedNavigationDescription from JSON.
-     * Returns undefined if it has none of the refs nor text.
-     */
-    public static deserialize(json: any): GuidedNavigationDescription | undefined {
-        if (!json) return undefined;
-        // Temporary: some documents still use a plain-string description, which the schema doesn't allow.
-        if (typeof json === 'string') {
-            const text = GuidedNavigationText.deserialize(json);
-            return text ? new GuidedNavigationDescription({ text }) : undefined;
-        }
-        const description = new GuidedNavigationDescription({
-            audioref: json.audioref,
-            imgref: json.imgref,
-            textref: json.textref,
-            videoref: json.videoref,
-            text: GuidedNavigationText.deserialize(json.text)
-        });
-        if (
-            description.audioref === undefined &&
-            description.imgref === undefined &&
-            description.textref === undefined &&
-            description.videoref === undefined &&
-            description.text === undefined
-        ) return undefined;
-        return description;
-    }
-
-    public serialize(): any {
-        const json: any = {};
-        if (this.audioref !== undefined) json.audioref = this.audioref;
-        if (this.imgref !== undefined) json.imgref = this.imgref;
-        if (this.textref !== undefined) json.textref = this.textref;
-        if (this.videoref !== undefined) json.videoref = this.videoref;
-        const text = this.text?.serialize();
-        if (text !== undefined) json.text = text;
-        return json;
-    }
-}
-
-/**
  * Guided Navigation Object
  * https://readium.org/guided-navigation/schema/document.schema.json
  */
@@ -206,8 +132,11 @@ export class GuidedNavigationObject {
   /** References a video resource or a fragment of it. */
   public readonly videoref?: string;
 
-  /** Text, audio, image or video description of the current Guided Navigation Object. */
-  public readonly description?: GuidedNavigationDescription;
+  /** Accessible name, as defined by https://www.w3.org/TR/accname-1.2/ */
+  public readonly name?: string;
+
+  /** Accessible description, as defined by https://www.w3.org/TR/accname-1.2/ */
+  public readonly description?: string;
 
     /**
      * Creates a [GuidedNavigation] object.
@@ -221,7 +150,8 @@ export class GuidedNavigationObject {
         text?: GuidedNavigationText;
         textref?: string;
         videoref?: string;
-        description?: GuidedNavigationDescription;
+        name?: string;
+        description?: string;
     }) {
         this.id = values.id;
         this.audioref = values.audioref;
@@ -231,6 +161,7 @@ export class GuidedNavigationObject {
         this.text = values.text;
         this.textref = values.textref;
         this.videoref = values.videoref;
+        this.name = values.name;
         this.description = values.description;
     }
 
@@ -258,7 +189,7 @@ export class GuidedNavigationObject {
 
     /**
      * Deserializes a GuidedNavigationObject from JSON.
-     * Returns undefined if it has none of the refs, text, nor children.
+     * Returns undefined if it has none of the refs, text, name, description, nor children.
      */
     public static deserialize(json: any): GuidedNavigationObject | undefined {
         if (!json) return undefined;
@@ -275,7 +206,8 @@ export class GuidedNavigationObject {
             text: GuidedNavigationText.deserialize(json.text),
             textref: json.textref,
             videoref: json.videoref,
-            description: GuidedNavigationDescription.deserialize(json.description)
+            name: typeof json.name === 'string' && json.name !== '' ? json.name : undefined,
+            description: typeof json.description === 'string' && json.description !== '' ? json.description : undefined
         });
         if (
             obj.audioref === undefined &&
@@ -283,6 +215,8 @@ export class GuidedNavigationObject {
             obj.textref === undefined &&
             obj.videoref === undefined &&
             obj.text === undefined &&
+            obj.name === undefined &&
+            obj.description === undefined &&
             obj.children === undefined
         ) return undefined;
         return obj;
@@ -316,7 +250,8 @@ export class GuidedNavigationObject {
         }
         if (this.textref !== undefined) json.textref = this.textref;
         if (this.videoref !== undefined) json.videoref = this.videoref;
-        if (this.description !== undefined) json.description = this.description.serialize();
+        if (this.name !== undefined) json.name = this.name;
+        if (this.description !== undefined) json.description = this.description;
         return json;
     }
 

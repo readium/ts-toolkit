@@ -1,0 +1,6 @@
+{
+  "role": ["video"],
+  "description": "A tooltip",
+  "videoref": "assets/clip.mp4",
+  "name": "A blue rectangle"
+}

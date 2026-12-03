@@ -1,0 +1,10 @@
+{
+  "id": "image-unvalidated-role-token",
+  "description": "Swift accessibility case: an unknown role token is skipped, as in browsers, so presentation applies",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

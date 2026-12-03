@@ -8,14 +8,11 @@
       }
     },
     {
-      "role": ["image"],
-      "description": {
-        "text": {
-          "language": "fr",
-          "plain": "Un chat"
-        }
-      },
-      "imgref": "a.png"
+      "role": ["paragraph"],
+      "text": {
+        "language": "fr",
+        "plain": "Un chat."
+      }
     }
   ]
 }

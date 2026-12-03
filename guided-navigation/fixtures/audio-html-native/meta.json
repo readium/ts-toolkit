@@ -1,6 +1,6 @@
 {
   "id": "audio-html-native",
-  "description": "audio role via native <audio src> element, with an aria-label as the accessible description",
+  "description": "audio role via native <audio src> element, with an aria-label as the accessible name",
   "role": "audio",
   "rolesCovered": [
     "audio"

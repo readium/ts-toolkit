@@ -1,4 +1,4 @@
-import { GuidedNavigationDescription, GuidedNavigationObject, GuidedNavigationText } from "@readium/shared";
+import { GuidedNavigationObject } from "@readium/shared";
 import type { GndRole } from "./types.ts";
 import { nonSelfNestingRoles } from "./roles.ts";
 import { type TextBuilder, textIsEmpty, finalizeText } from "./text.ts";
@@ -12,13 +12,13 @@ export interface ObjBuilder {
   text?: TextBuilder;
   role?: GndRole[];
   children?: ObjBuilder[];
+  name?: string;
   description?: string;
-  descriptionLanguage?: string;
 }
 
-export function setDescription(o: ObjBuilder, text: string, language: string): void {
-  o.description = text;
-  o.descriptionLanguage = language;
+export function setNameAndDescription(o: ObjBuilder, name: string | null, description: string | null): void {
+  if (name) o.name = name;
+  if (description) o.description = description;
 }
 
 // Roles whose entire information is the role itself, with no ref/text/
@@ -26,24 +26,6 @@ export function setDescription(o: ObjBuilder, text: string, language: string): v
 // (unlike audio/image/video, it names no external resource), and
 // `separator` (e.g. `<hr>`) is content-free by design.
 const contentFreeRoles: readonly GndRole[] = ["math", "separator"];
-
-// Marks text substituted from aria-label/aria-labelledby rather than the
-// element's own content — the Node set mirrors the Builder one across finalizeToGuidedNavigationObject().
-export const ariaSubstitutedBuilders = new WeakSet<ObjBuilder>();
-const ariaSubstitutedNodes = new WeakSet<GuidedNavigationObject>();
-
-// A substituted link's own CSS selector, its box when no textref locates it (set only by link()).
-export const substitutedOwnSelectorBuilders = new WeakMap<ObjBuilder, string>();
-const substitutedOwnSelectorNodes = new WeakMap<GuidedNavigationObject, string>();
-
-// Only objects produced by this module's parseMarkup()/makeGnd() carry this; an object deserialized from JSON never does.
-export function isAriaSubstituted(node: GuidedNavigationObject): boolean {
-  return ariaSubstitutedNodes.has(node);
-}
-
-export function substitutedOwnSelector(node: GuidedNavigationObject): string | undefined {
-  return substitutedOwnSelectorNodes.get(node);
-}
 
 export function isEmptyObj(o: ObjBuilder): boolean {
   if (o.role?.some((role) => contentFreeRoles.includes(role))) return false;
@@ -54,6 +36,7 @@ export function isEmptyObj(o: ObjBuilder): boolean {
     !o.videoref &&
     (!o.text || textIsEmpty(o.text)) &&
     !(o.children && o.children.length > 0) &&
+    !o.name &&
     !o.description
   );
 }
@@ -70,6 +53,7 @@ function isChildrenOnly(o: ObjBuilder): boolean {
     !!(o.children && o.children.length > 0) &&
     !(o.role && o.role.length > 0) &&
     !o.id &&
+    !o.name &&
     !o.description
   );
 }
@@ -77,13 +61,12 @@ function isChildrenOnly(o: ObjBuilder): boolean {
 // A lone child with no role/id/ref of its own: its text is hoisted into the
 // parent object directly, e.g. a paragraph wrapping plain emphasis becomes
 // {role, text} rather than nesting an anonymous child. A child carrying its
-// own ref is never hoisted: merging would discard one of the two refs.
-// Substituted text isn't on the page, so it never becomes its parent's text.
+// own ref, name or description is never hoisted: merging would give them to its parent.
 export function isHoistable(o: ObjBuilder): boolean {
   return (
-    !ariaSubstitutedBuilders.has(o) &&
     !(o.role && o.role.length > 0) &&
     !o.id &&
+    !o.name &&
     !o.description &&
     !o.textref &&
     !o.imgref &&
@@ -97,7 +80,6 @@ export class NavObject {
   el?: Element;
   object: ObjBuilder = {};
   children: NavObject[] = [];
-  noText = false;
   hasChildBlock = false;
 
   // `selfTextref` references this object's own element, for objects that would otherwise lack the schema's required content.
@@ -156,7 +138,7 @@ function hasRequiredContent(o: ObjBuilder): boolean {
 }
 
 export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigationObject {
-  const node = new GuidedNavigationObject({
+  return new GuidedNavigationObject({
     id: o.id || undefined,
     textref: o.textref || undefined,
     imgref: o.imgref || undefined,
@@ -165,12 +147,7 @@ export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigatio
     text: finalizeText(o.text),
     role: o.role && o.role.length > 0 ? new Set(o.role) : undefined,
     children: o.children && o.children.length > 0 ? o.children.map(finalizeToGuidedNavigationObject) : undefined,
-    description: o.description
-      ? new GuidedNavigationDescription({ text: new GuidedNavigationText({ plain: o.description, language: o.descriptionLanguage || undefined }) })
-      : undefined,
+    name: o.name || undefined,
+    description: o.description || undefined,
   });
-  if (ariaSubstitutedBuilders.has(o)) ariaSubstitutedNodes.add(node);
-  const ownSelector = substitutedOwnSelectorBuilders.get(o);
-  if (ownSelector) substitutedOwnSelectorNodes.set(node, ownSelector);
-  return node;
 }

@@ -300,10 +300,60 @@
     }
   },
   {
+    "id": "audio-aria-hidden-suppresses",
+    "dir": "audio-aria-hidden-suppresses",
+    "role": "audio",
+    "description": "Swift accessibility case: aria-hidden=\"true\" suppresses an audio",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "audio-described-by-describedby",
+    "dir": "audio-described-by-describedby",
+    "role": "audio",
+    "description": "Swift accessibility case: aria-describedby describes an audio",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "audio-has-no-host-language-source",
+    "dir": "audio-has-no-host-language-source",
+    "role": "audio",
+    "description": "Swift accessibility case: Fallback content never names an audio",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "audio-html-native",
     "dir": "audio-html-native",
     "role": "audio",
-    "description": "audio role via native <audio src> element, with an aria-label as the accessible description",
+    "description": "audio role via native <audio src> element, with an aria-label as the accessible name",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "audio-in-a-figure-gets-the-caption",
+    "dir": "audio-in-a-figure-gets-the-caption",
+    "role": "audio",
+    "description": "Swift accessibility case: An audio in a figure gets the caption",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "audio-named-by-title",
+    "dir": "audio-named-by-title",
+    "role": "audio",
+    "description": "Swift accessibility case: title names an audio",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -314,6 +364,16 @@
     "dir": "audio-no-description",
     "role": "audio",
     "description": "audio role via native <audio src> element, with no accessible name at all",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "audio-with-source-children",
+    "dir": "audio-with-source-children",
+    "role": "audio",
+    "description": "Swift accessibility case: source children do not change the name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -630,9 +690,19 @@
     }
   },
   {
+    "id": "description-epub-type",
+    "dir": "description-epub-type",
+    "role": "description",
+    "description": "description role via epub:type=\"description\" on a <p>",
+    "files": {
+      "input": "input.xhtml",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "description-roleless-lone-child",
     "dir": "description-roleless-lone-child",
-    "role": "description",
+    "role": "accessible-description",
     "description": "A lone roleless child with a description is not hoisted into its parent",
     "files": {
       "input": "input.html",
@@ -642,7 +712,7 @@
   {
     "id": "description-roleless-wrapper",
     "dir": "description-roleless-wrapper",
-    "role": "description",
+    "role": "accessible-description",
     "description": "A roleless wrapper with a description is kept as an object, not spliced into its parent",
     "files": {
       "input": "input.html",
@@ -773,7 +843,7 @@
     "id": "figure-aria-label-caption",
     "dir": "figure-aria-label-caption",
     "role": "figure",
-    "description": "A figure with an aria-label and a figcaption — the label becomes the figure's description and replaces its content, figcaption included",
+    "description": "A figure with an aria-label and a figcaption — the label becomes the figure's name, and its content and figcaption stay",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -803,7 +873,7 @@
     "id": "figure-caption-block-content",
     "dir": "figure-caption-block-content",
     "role": "figure",
-    "description": "A figure whose figcaption holds a heading and a paragraph. The figcaption stays a caption child whose blocks keep their own text, and the figure gets no description",
+    "description": "A figure whose figcaption holds a heading and a paragraph. The figcaption stays a caption child whose blocks keep their own text, and the figure gets no name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -813,7 +883,7 @@
     "id": "figure-caption-element-html-native",
     "dir": "figure-caption-element-html-native",
     "role": "figure",
-    "description": "A native <figure><figcaption> with no explicit aria-labelledby — the figcaption stays a separate child with role \"caption\", and the figure gets no description. Contrast with figure-caption-html-native, which has an explicit aria-labelledby pointing at the same figcaption.",
+    "description": "A native <figure><figcaption> with no explicit aria-labelledby — the figcaption stays a separate child with role \"caption\", and the figure gets no name. Contrast with figure-caption-html-native, which has an explicit aria-labelledby pointing at the same figcaption.",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -830,10 +900,50 @@
     }
   },
   {
+    "id": "figure-caption-glossref",
+    "dir": "figure-caption-glossref",
+    "role": "figure",
+    "description": "An unnamed figure whose <figcaption> holds a glossref",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "figure-caption-html-native",
     "dir": "figure-caption-html-native",
     "role": "figure",
     "description": "A figure with a <pre> body and a <figcaption>, via native <figure>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-caption-image-with-sibling-content",
+    "dir": "figure-caption-image-with-sibling-content",
+    "role": "image",
+    "description": "An image with no alt or title, in a figure with other content besides its <figcaption>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-caption-names-lone-image",
+    "dir": "figure-caption-names-lone-image",
+    "role": "image",
+    "description": "An image with no alt or title, alone in a figure with a <figcaption>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-caption-noteref",
+    "dir": "figure-caption-noteref",
+    "role": "figure",
+    "description": "An unnamed figure whose <figcaption> holds a noteref",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -890,12 +1000,32 @@
     }
   },
   {
+    "id": "figure-describedby-with-content",
+    "dir": "figure-describedby-with-content",
+    "role": "figure",
+    "description": "A figure with only aria-describedby around visible content",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "figure-epub-type",
     "dir": "figure-epub-type",
     "role": "figure",
     "description": "figure role via epub:type=\"figure\" on a neutral <div> (isolating the epub:type code path from the native <figure> tag mapping), containing an image — the only encoding of this role previously untested",
     "files": {
       "input": "input.xhtml",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "figure-labelledby-caption-noteref",
+    "dir": "figure-labelledby-caption-noteref",
+    "role": "figure",
+    "description": "A figure named by its <figcaption>, which holds a noteref",
+    "files": {
+      "input": "input.html",
       "gnd": "gnd.json"
     }
   },
@@ -1090,10 +1220,100 @@
     }
   },
   {
+    "id": "image-alt-and-title",
+    "dir": "image-alt-and-title",
+    "role": "image",
+    "description": "An image with an alt and a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "image-alt-html-native",
     "dir": "image-alt-html-native",
     "role": "image",
     "description": "An image with alt text via native <img alt>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-description",
+    "dir": "image-aria-description",
+    "role": "image",
+    "description": "An image with an aria-description",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-description-cancels-presentational-role",
+    "dir": "image-aria-description-cancels-presentational-role",
+    "role": "image",
+    "description": "Swift accessibility case: aria-description cancels the presentational role",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-hidden-false-does-not-suppress",
+    "dir": "image-aria-hidden-false-does-not-suppress",
+    "role": "image",
+    "description": "Swift accessibility case: aria-hidden=\"false\" does not suppress",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-hidden-is-case-insensitive",
+    "dir": "image-aria-hidden-is-case-insensitive",
+    "role": "image",
+    "description": "Swift accessibility case: aria-hidden is compared case-insensitively",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-hidden-suppresses",
+    "dir": "image-aria-hidden-suppresses",
+    "role": "image",
+    "description": "Swift accessibility case: aria-hidden=\"true\" suppresses both",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-label-beats-alt",
+    "dir": "image-aria-label-beats-alt",
+    "role": "image",
+    "description": "Swift accessibility case: aria-label beats alt",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-aria-label-cancels-presentational-role",
+    "dir": "image-aria-label-cancels-presentational-role",
+    "role": "image",
+    "description": "Swift accessibility case: aria-label cancels the presentational role",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-decorative-alt-rescued-by-aria-label",
+    "dir": "image-decorative-alt-rescued-by-aria-label",
+    "role": "image",
+    "description": "Swift accessibility case: Empty alt rescued by aria-label",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1130,6 +1350,196 @@
     }
   },
   {
+    "id": "image-describedby-beats-aria-description",
+    "dir": "image-describedby-beats-aria-description",
+    "role": "image",
+    "description": "Swift accessibility case: aria-describedby beats aria-description",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-describedby-cancels-presentational-role",
+    "dir": "image-describedby-cancels-presentational-role",
+    "role": "image",
+    "description": "Swift accessibility case: aria-describedby cancels the presentational role",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-describedby-dangling",
+    "dir": "image-describedby-dangling",
+    "role": "image",
+    "description": "An image whose aria-describedby points nowhere, with a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-describedby-empty-target",
+    "dir": "image-describedby-empty-target",
+    "role": "image",
+    "description": "An image whose aria-describedby points to an empty element, with a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-description-from-describedby",
+    "dir": "image-description-from-describedby",
+    "role": "image",
+    "description": "Swift accessibility case: Description from aria-describedby",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-empty-alt-with-title",
+    "dir": "image-empty-alt-with-title",
+    "role": "image",
+    "description": "A decorative image (empty alt) with a title",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-figcaption-blocked-by-a-second-image",
+    "dir": "image-figcaption-blocked-by-a-second-image",
+    "role": "image",
+    "description": "Swift accessibility case: figcaption is blocked by a second image",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-figcaption-blocked-by-alt",
+    "dir": "image-figcaption-blocked-by-alt",
+    "role": "image",
+    "description": "Swift accessibility case: figcaption is blocked by an alt attribute",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-figcaption-blocked-by-title",
+    "dir": "image-figcaption-blocked-by-title",
+    "role": "image",
+    "description": "Swift accessibility case: figcaption is blocked by a title attribute",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-figcaption-captions-a-named-image",
+    "dir": "image-figcaption-captions-a-named-image",
+    "role": "image",
+    "description": "Swift accessibility case: A figcaption captions an image which already has a name",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-figcaption-holding-an-image-still-captions",
+    "dir": "image-figcaption-holding-an-image-still-captions",
+    "role": "image",
+    "description": "Swift accessibility case: A figcaption holding an image still captions the figure's image",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-figcaption-not-first-child-still-captions",
+    "dir": "image-figcaption-not-first-child-still-captions",
+    "role": "image",
+    "description": "Swift accessibility case: A figcaption preceded by other content still captions",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-inside-the-figcaption-has-no-caption",
+    "dir": "image-inside-the-figcaption-has-no-caption",
+    "role": "image",
+    "description": "Swift accessibility case: An image inside the figcaption is not captioned by it",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-labelledby-all-dangling-falls-through",
+    "dir": "image-labelledby-all-dangling-falls-through",
+    "role": "image",
+    "description": "Swift accessibility case: aria-labelledby with only dangling ids falls through to aria-label",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-labelledby-cancels-presentational-role",
+    "dir": "image-labelledby-cancels-presentational-role",
+    "role": "image",
+    "description": "Swift accessibility case: aria-labelledby cancels the presentational role",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-labelledby-resolves-multiple-ids",
+    "dir": "image-labelledby-resolves-multiple-ids",
+    "role": "image",
+    "description": "Swift accessibility case: aria-labelledby joins its targets and skips dangling ids",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-labelledby-target-with-aria-label",
+    "dir": "image-labelledby-target-with-aria-label",
+    "role": "image",
+    "description": "Swift accessibility case: A referenced element contributes its own aria-label",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-labelledby-text-is-whitespace-normalised",
+    "dir": "image-labelledby-text-is-whitespace-normalised",
+    "role": "image",
+    "description": "Swift accessibility case: Referenced text is whitespace-normalised",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-nested-figure-uses-the-nearest-figcaption",
+    "dir": "image-nested-figure-uses-the-nearest-figcaption",
+    "role": "image",
+    "description": "Swift accessibility case: A nested figure uses the nearest figcaption",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "image-no-description",
     "dir": "image-no-description",
     "role": "image",
@@ -1144,6 +1554,116 @@
     "dir": "image-role-aria",
     "role": "image",
     "description": "A non-<img> element acting as an image via role=\"img\" and aria-label",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-role-is-case-insensitive",
+    "dir": "image-role-is-case-insensitive",
+    "role": "image",
+    "description": "Swift accessibility case: role is compared case-insensitively",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-role-none-suppresses",
+    "dir": "image-role-none-suppresses",
+    "role": "image",
+    "description": "Swift accessibility case: role=\"none\" suppresses both",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-role-token-list-first-token-wins",
+    "dir": "image-role-token-list-first-token-wins",
+    "role": "image",
+    "description": "Swift accessibility case: role is a token list and the first token wins",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-role-token-list-first-token-wins-the-other-way",
+    "dir": "image-role-token-list-first-token-wins-the-other-way",
+    "role": "image",
+    "description": "Swift accessibility case: …and the same rule keeps a later presentation from applying",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-svg-title-and-desc",
+    "dir": "image-svg-title-and-desc",
+    "role": "image",
+    "description": "An inline SVG with a <title> and a <desc>",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-title-only",
+    "dir": "image-title-only",
+    "role": "image",
+    "description": "An image with a title and no alt",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-two-images-share-the-caption-first",
+    "dir": "image-two-images-share-the-caption-first",
+    "role": "image",
+    "description": "Swift accessibility case: Two images in one figure share the caption (first image)",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-two-images-share-the-caption-second",
+    "dir": "image-two-images-share-the-caption-second",
+    "role": "image",
+    "description": "Swift accessibility case: …and so does the second",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-unvalidated-role-token",
+    "dir": "image-unvalidated-role-token",
+    "role": "image",
+    "description": "Swift accessibility case: an unknown role token is skipped, as in browsers, so presentation applies",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-whitespace-only-alt-is-decorative",
+    "dir": "image-whitespace-only-alt-is-decorative",
+    "role": "image",
+    "description": "Swift accessibility case: A whitespace-only alt is decorative too",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "image-wrapping-figcaption-names-but-does-not-caption",
+    "dir": "image-wrapping-figcaption-names-but-does-not-caption",
+    "role": "image",
+    "description": "Swift accessibility case: A wrapping figcaption names the image without captioning it",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1200,26 +1720,6 @@
     }
   },
   {
-    "id": "language-alt-inherited",
-    "dir": "language-alt-inherited",
-    "role": "image",
-    "description": "An image's alt is in the language inherited by its element",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-alt-own-lang",
-    "dir": "language-alt-own-lang",
-    "role": "image",
-    "description": "An image's alt is in the language its own element declares",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
     "id": "language-block",
     "dir": "language-block",
     "role": "language",
@@ -1240,30 +1740,10 @@
     }
   },
   {
-    "id": "language-describedby-shared",
-    "dir": "language-describedby-shared",
-    "role": "figure",
-    "description": "An aria-describedby description is in its targets' shared language",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
     "id": "language-document",
     "dir": "language-document",
     "role": "language",
     "description": "A paragraph in a document whose <html lang> differs from the default, with no inline language shift or other SSML trigger",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-empty-lang-stops-inheritance",
-    "dir": "language-empty-lang-stops-inheritance",
-    "role": "language",
-    "description": "An empty lang declaration stops inheritance, leaving an image's alt with no language",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1410,80 +1890,10 @@
     }
   },
   {
-    "id": "language-labelledby-target",
-    "dir": "language-labelledby-target",
-    "role": "image",
-    "description": "An aria-labelledby description is in its target's language",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-labelledby-target-aria-label",
-    "dir": "language-labelledby-target-aria-label",
-    "role": "image",
-    "description": "An aria-labelledby target's own aria-label is in that target's language",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-labelledby-target-switches",
-    "dir": "language-labelledby-target-switches",
-    "role": "image",
-    "description": "An aria-labelledby description has no language when its text switches language inside a target",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-labelledby-targets-case",
-    "dir": "language-labelledby-targets-case",
-    "role": "image",
-    "description": "An aria-labelledby description is in its targets' language when their declarations differ only in case",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-labelledby-targets-differ",
-    "dir": "language-labelledby-targets-differ",
-    "role": "image",
-    "description": "An aria-labelledby description has no language when its targets' languages differ",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
     "id": "language-link-switches",
     "dir": "language-link-switches",
     "role": "link",
     "description": "A language switch inside a link stays in the link's own SSML",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-pagebreak-label",
-    "dir": "language-pagebreak-label",
-    "role": "pagebreak",
-    "description": "A pagebreak's label is in its element's language",
-    "files": {
-      "input": "input.html",
-      "gnd": "gnd.json"
-    }
-  },
-  {
-    "id": "language-undeclared-description",
-    "dir": "language-undeclared-description",
-    "role": "image",
-    "description": "An image's alt has no language when none is declared",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1563,7 +1973,7 @@
     "id": "link-content-identity",
     "dir": "link-content-identity",
     "role": "link",
-    "description": "A link takes on its content only when that content has no identity of its own: a lone result with an id, description or ref stays its child",
+    "description": "A link takes on its content only when that content has no identity of its own: a lone result with an id, name, description or ref stays its child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1743,7 +2153,7 @@
     "id": "math-html-native",
     "dir": "math-html-native",
     "role": "math",
-    "description": "math role via native MathML <math> markup, with a spoken-form description for read-aloud",
+    "description": "math role via native MathML <math> markup, with its alttext as the accessible name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1763,7 +2173,7 @@
     "id": "math-no-description",
     "dir": "math-no-description",
     "role": "math",
-    "description": "math role via native MathML <math> markup, with no alttext/aria-label and non-trivial children — no spoken-form description available for read-aloud",
+    "description": "math role via native MathML <math> markup, with no alttext/aria-label and non-trivial children — no accessible name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -1834,6 +2244,16 @@
     "dir": "noteref-after-closing-straight-quote-split",
     "role": "noteref",
     "description": "A straight quote closing a quotation opened in a previous text object, as in fixed layouts, isn't taken for an opening one",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "noteref-aria-label",
+    "dir": "noteref-aria-label",
+    "role": "noteref",
+    "description": "A noteref with an aria-label keeps its own text and carries the label as its name",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2083,7 +2503,7 @@
     "id": "panel-role-img-labelled",
     "dir": "panel-role-img-labelled",
     "role": "panel",
-    "description": "A panel with role=\"img\" and an aria-label — the label becomes its description and its balloon is kept, unlike an image",
+    "description": "A panel with role=\"img\" and an aria-label — the label becomes its name and its balloon is kept, unlike an image",
     "files": {
       "input": "input.xhtml",
       "gnd": "gnd.json"
@@ -2260,6 +2680,16 @@
     }
   },
   {
+    "id": "role-cancelled-presentation-no-fallback",
+    "dir": "role-cancelled-presentation-no-fallback",
+    "role": "paragraph",
+    "description": "A labelled role=\"none img\" cancels none without falling back to img: the element keeps its visible text",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "section-html-native",
     "dir": "section-html-native",
     "role": "section",
@@ -2340,10 +2770,120 @@
     }
   },
   {
+    "id": "svg-aria-hidden-suppresses-svg",
+    "dir": "svg-aria-hidden-suppresses-svg",
+    "role": "image",
+    "description": "Swift accessibility case: aria-hidden=\"true\" suppresses the SVG",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-aria-label-beats-svg-title",
+    "dir": "svg-aria-label-beats-svg-title",
+    "role": "image",
+    "description": "Swift accessibility case: aria-label beats the title child",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-desc-without-title",
+    "dir": "svg-desc-without-title",
+    "role": "image",
+    "description": "Swift accessibility case: desc without title describes but does not name",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-describedby-beats-svg-desc",
+    "dir": "svg-describedby-beats-svg-desc",
+    "role": "image",
+    "description": "Swift accessibility case: aria-describedby beats the desc child",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-nested-desc-is-ignored",
+    "dir": "svg-nested-desc-is-ignored",
+    "role": "image",
+    "description": "Swift accessibility case: A desc nested in a g does not count either",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-nested-title-is-ignored",
+    "dir": "svg-nested-title-is-ignored",
+    "role": "image",
+    "description": "Swift accessibility case: A title nested in a g does not count",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-role-presentation-suppresses-svg",
+    "dir": "svg-role-presentation-suppresses-svg",
+    "role": "image",
+    "description": "Swift accessibility case: role=\"presentation\" suppresses the SVG",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-title-attribute-names-without-a-title-child",
+    "dir": "svg-title-attribute-names-without-a-title-child",
+    "role": "image",
+    "description": "Swift accessibility case: The title attribute names an SVG with no title child",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-title-child-beats-title-attribute",
+    "dir": "svg-title-child-beats-title-attribute",
+    "role": "image",
+    "description": "Swift accessibility case: The title child names, the title attribute describes",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "svg-title-names",
+    "dir": "svg-title-names",
+    "role": "image",
+    "description": "Swift accessibility case: A direct title child names the SVG",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-aria-hidden-suppresses-the-table",
+    "dir": "table-aria-hidden-suppresses-the-table",
+    "role": "table",
+    "description": "Swift accessibility case: aria-hidden=\"true\" suppresses the table",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "table-aria-label-caption",
     "dir": "table-aria-label-caption",
     "role": "table",
-    "description": "A table with an aria-label and a <caption> — the label becomes the table's description and the caption stays a caption child",
+    "description": "A table with an aria-label and a <caption> — the label becomes the table's name, the caption its description, and the caption stays a caption child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2353,7 +2893,27 @@
     "id": "table-caption",
     "dir": "table-caption",
     "role": "table",
-    "description": "A table with an accessible name via aria-label — the {description} branch of table's own announcement template. A native <caption> stays a caption child instead (see table-caption-element-html-native)",
+    "description": "A table with an accessible name via aria-label and no caption",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-abbreviation",
+    "dir": "table-caption-abbreviation",
+    "role": "table",
+    "description": "A <caption> holding an abbr",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-aria-describedby",
+    "dir": "table-caption-aria-describedby",
+    "role": "table",
+    "description": "A table named by aria-label and described by aria-describedby: its <caption> is neither",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2363,7 +2923,27 @@
     "id": "table-caption-aria-labelledby",
     "dir": "table-caption-aria-labelledby",
     "role": "table",
-    "description": "A table labelled via aria-labelledby by its own <caption> — the caption text becomes the table's description, and the caption is still read as a caption child",
+    "description": "A table labelled via aria-labelledby by its own <caption> — the caption text becomes the table's name, and the caption is still read as a caption child",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-biblioref",
+    "dir": "table-caption-biblioref",
+    "role": "table",
+    "description": "A <caption> holding a biblioref",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-block-content",
+    "dir": "table-caption-block-content",
+    "role": "table",
+    "description": "A <caption> holding several paragraphs",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2373,7 +2953,57 @@
     "id": "table-caption-element-html-native",
     "dir": "table-caption-element-html-native",
     "role": "table",
-    "description": "A native <table><caption> with no explicit aria-labelledby — the caption becomes a separate child node with role \"caption\", not folded into the table's own description. Contrast with table-caption (explicit aria-label, which populates description) and table-caption-role-aria (the same via role=\"caption\")",
+    "description": "A native <table><caption> with no ARIA name — the caption names the table and stays a caption child. Contrast with table-caption-role-aria, where role=\"caption\" names nothing",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-glossref",
+    "dir": "table-caption-glossref",
+    "role": "table",
+    "description": "A <caption> holding a glossref",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-hidden",
+    "dir": "table-caption-hidden",
+    "role": "table",
+    "description": "A hidden <caption> names nothing",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-language-switch",
+    "dir": "table-caption-language-switch",
+    "role": "table",
+    "description": "A <caption> switching language mid-text",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-link",
+    "dir": "table-caption-link",
+    "role": "table",
+    "description": "A <caption> holding a link",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-caption-noteref",
+    "dir": "table-caption-noteref",
+    "role": "table",
+    "description": "A <caption> holding a noteref",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2383,7 +3013,7 @@
     "id": "table-caption-role-aria",
     "dir": "table-caption-role-aria",
     "role": "table",
-    "description": "An ARIA table with an explicit role=\"caption\" child (no aria-labelledby) — same un-folded behavior as table-caption-element-html-native (a separate role \"caption\" child, not folded into the table's own description), confirmed via the explicit-ARIA encoding rather than a native <caption> element",
+    "description": "An ARIA table with an explicit role=\"caption\" child (no aria-labelledby) — unlike a native <caption> (table-caption-element-html-native), it doesn't name the table, and stays a caption child",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2440,6 +3070,16 @@
     }
   },
   {
+    "id": "table-describedby-describes-the-table",
+    "dir": "table-describedby-describes-the-table",
+    "role": "table",
+    "description": "Swift accessibility case: aria-describedby describes the table",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "table-epub-type",
     "dir": "table-epub-type",
     "role": "table",
@@ -2464,6 +3104,16 @@
     "dir": "table-in-role-none-wrapper",
     "role": "table",
     "description": "A native <table> inside a <div role=\"none\">: a div has no required owned elements, so presentation doesn't reach the table, which keeps its table/row/columnheader/cell roles",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-labelledby-beats-caption",
+    "dir": "table-labelledby-beats-caption",
+    "role": "table",
+    "description": "Swift accessibility case: aria-labelledby beats the caption",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2550,6 +3200,16 @@
     }
   },
   {
+    "id": "table-role-presentation-suppresses-the-table",
+    "dir": "table-role-presentation-suppresses-the-table",
+    "role": "table",
+    "description": "Swift accessibility case: role=\"presentation\" suppresses the table",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "table-rowgroup-role-aria",
     "dir": "table-rowgroup-role-aria",
     "role": "table",
@@ -2594,6 +3254,26 @@
     "dir": "table-th-no-scope",
     "role": "table",
     "description": "A <th> with no scope attribute at all — falls back to a plain cell rather than columnheader/rowheader, since the converter only infers header direction from an explicit scope=\"col\"/\"row\" and does not implement HTML-AAM's implicit header-association algorithm. This is extremely common real-world markup (most authors omit scope), captured here as a baseline, not an endorsement of the current fallback",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-title-describes-a-captioned-table",
+    "dir": "table-title-describes-a-captioned-table",
+    "role": "table",
+    "description": "Swift accessibility case: title describes a table named by its caption",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-title-no-caption",
+    "dir": "table-title-no-caption",
+    "role": "table",
+    "description": "A table with a title and no <caption>",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2680,10 +3360,30 @@
     }
   },
   {
+    "id": "video-aria-hidden-suppresses",
+    "dir": "video-aria-hidden-suppresses",
+    "role": "video",
+    "description": "Swift accessibility case: aria-hidden=\"true\" suppresses a video",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "video-html-native",
     "dir": "video-html-native",
     "role": "video",
-    "description": "video role via native <video src> element, with an aria-label as the accessible description",
+    "description": "video role via native <video src> element, with an aria-label as the accessible name",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "video-in-a-figure-gets-the-caption",
+    "dir": "video-in-a-figure-gets-the-caption",
+    "role": "video",
+    "description": "Swift accessibility case: A video in a figure gets the caption",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2694,6 +3394,16 @@
     "dir": "video-no-description",
     "role": "video",
     "description": "video role via native <video src> element, with no accessible name at all",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "video-title-describes-when-aria-label-names",
+    "dir": "video-title-describes-when-aria-label-names",
+    "role": "video",
+    "description": "Swift accessibility case: title describes a video named by aria-label",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"

@@ -1,0 +1,51 @@
+{
+  "children": [
+    {
+      "role": ["table"],
+      "children": [
+        {
+          "role": ["caption"],
+          "text": {
+            "language": "en",
+            "plain": "Comparison of speech synthesizers [source]",
+            "ssml": "Comparison of speech synthesizers <readium:biblioref id=\"biblioref1\" />"
+          },
+          "children": [
+            {
+              "role": ["biblioref"],
+              "id": "biblioref1",
+              "text": {
+                "plain": "[source]"
+              },
+              "children": [
+                {
+                  "text": {
+                    "plain": "Wikipedia contributors. \"Comparison of speech synthesizers.\""
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": ["row"],
+          "children": [
+            {
+              "role": ["cell"],
+              "text": {
+                "plain": "eSpeak"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "Comparison of speech synthesizers [source]"
+    },
+    {
+      "id": "ref1",
+      "text": {
+        "plain": "Wikipedia contributors. \"Comparison of speech synthesizers.\""
+      }
+    }
+  ]
+}

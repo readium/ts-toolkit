@@ -1,9 +1,10 @@
 import { normalizeWhitespace } from "./text.ts";
-import { hasExplicitRole } from "./roles.ts";
+import type { GndRole } from "./types.ts";
+import { isAriaHidden, isInlineTag } from "./dom.ts";
 import { nodeLanguage, sharedLanguage } from "./language.ts";
 
 function nodeIsHidden(el: Element): boolean {
-  if (el.getAttribute("aria-hidden") === "true") return true;
+  if (isAriaHidden(el)) return true;
   if (el.hasAttribute("hidden")) return true;
   return false;
 }
@@ -14,123 +15,146 @@ export interface NodeText {
   language: string;
 }
 
-// Raw text of a subtree, adding each non-blank text node's language to `languages`. Explicit-role
-// descendants can be skipped: they're spoken separately, so their text would be doubled up.
-function nodeText(root: Node, excludeExplicitRoles: boolean, languages: Set<string>): string {
+// Raw text of a subtree, adding each non-blank text node's language to `languages`.
+// Block-level descendants are set apart by a space, so adjacent blocks don't run together.
+function nodeText(root: Node, languages: Set<string>): string {
   let text = "";
-  const walk = (n: Node, isRoot: boolean) => {
+  const walk = (n: Node) => {
     if (n.nodeType === 3 /* TEXT_NODE */) {
       const value = n.nodeValue ?? "";
       text += value;
       if (value.trim()) languages.add(nodeLanguage(n.parentElement));
       return;
     }
-    if (excludeExplicitRoles && n.nodeType === 1 /* ELEMENT_NODE */ && !isRoot && hasExplicitRole(n as Element)) return;
-    for (let c = n.firstChild; c; c = c.nextSibling) walk(c, false);
+    const block = n !== root && n.nodeType === 1 /* ELEMENT_NODE */ && !isInlineTag((n as Element).tagName.toLowerCase());
+    if (block) text += " ";
+    for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
+    if (block) text += " ";
   };
-  walk(root, true);
+  walk(root);
   return text;
 }
 
 /** Normalized (whitespace-coalesced and trimmed) text content of a node's subtree, and its language. */
 export function normalizedNodeText(el: Node): NodeText {
   const languages = new Set<string>();
-  const text = normalizeWhitespace(nodeText(el, false, languages), true).trim();
+  const text = normalizeWhitespace(nodeText(el, languages), true).trim();
   return { text, language: sharedLanguage(languages) };
 }
 
+export interface NodeAria {
+  name: string | null;
+  description: string | null;
+  visible: boolean;
+}
+
+// Elements whose `title` names them when nothing else does (HTML-AAM 4.1.9-4.1.11, 4.1.16), a pagebreak's being its label.
+// Elsewhere a node's content names it, or `title` has a meaning of its own (abbreviations).
+function titleNames(tagName: string, roles: GndRole[]): boolean {
+  return ["img", "svg", "audio", "video"].includes(tagName) || roles.some((role) => titleNamedRoles.has(role));
+}
+const titleNamedRoles = new Set<GndRole>(["image", "math", "figure", "table", "pagebreak"]);
+
+// One level of an IDREF list: each target's `aria-label`, else its text.
+function referencedText(el: Element, attribute: string): string | null {
+  const ids = [...new Set((el.getAttribute(attribute) ?? "").trim().split(/\s+/).filter(Boolean))];
+  return labelText(ids.map((id) => el.ownerDocument.getElementById(id)).filter((n): n is HTMLElement => n !== null));
+}
+
+function labelText(nodes: Element[]): string | null {
+  // Directly-referenced nodes count even when hidden (AccName "Hidden Not Referenced").
+  const text = nodes.map((n) => n.getAttribute("aria-label") || nodeText(n, new Set())).join(" ");
+  return normalizeWhitespace(text, true).trim() || null;
+}
+
+// The figcaption of a figure holding nothing else but img, which it names (HTML-AAM 4.1.10).
+// "Nothing else" is approximated: the figure's text is the figcaption's, and it embeds nothing else.
+function loneImageCaption(img: Element): string | null {
+  const figure = img.closest("figure");
+  const figcaption = figure?.querySelector(":scope > figcaption");
+  if (!figure || !figcaption || nodeIsHidden(figcaption)) return null;
+  if (normalizedNodeText(figure).text !== normalizedNodeText(figcaption).text) return null;
+  const embedded = figure.querySelectorAll("img, svg, audio, video, object, iframe, embed, math");
+  if ([...embedded].some((e) => e !== img)) return null;
+  return labelText([figcaption]);
+}
+
+function attributeText(el: Element, attribute: string): string {
+  return normalizeWhitespace(el.getAttribute(attribute) ?? "", true).trim();
+}
+
 /**
- * Computes the text that becomes a node's `GuidedNavigationObject.description`, and
- * whether the node is visible in the first place. Follows the AccName
- * precedence order (https://www.w3.org/TR/accname/#terminology, 2.A-2.D)
- * for its accessible-name sources, with a non-AccName `aria-describedby`
- * fallback spliced in between 2.C and 2.D — see that branch below.
- * Also returns that text's language.
+ * A node's accessible name and description, following a subset of
+ * https://www.w3.org/TR/accname-1.2/ and https://www.w3.org/TR/html-aam-1.0/,
+ * and whether the node is visible in the first place.
  */
-export function extractNodeAria(el: Element): [string | null, boolean, string] {
-  // 2.A
-  if (nodeIsHidden(el)) {
-    return [null, false, ""];
-  }
+export function extractNodeAria(el: Element, roles: GndRole[]): NodeAria {
+  if (nodeIsHidden(el)) return { name: null, description: null, visible: false };
 
-  // 2.B
-  const labelledBy = (el.getAttribute("aria-labelledby") ?? "").trim();
-  if (labelledBy) {
-    const ids = [...new Set(labelledBy.split(/\s+/).filter(Boolean))];
-    const doc = el.ownerDocument;
-    const labelNodes = ids
-      .map((id) => doc.getElementById(id))
-      .filter((n): n is HTMLElement => n !== null);
+  // A presentational element has neither (WAI-ARIA), its content staying as content.
+  if (roles.includes("presentation")) return { name: null, description: null, visible: true };
 
-    if (labelNodes.length > 0) {
-      let text = "";
-      const languages = new Set<string>();
-      // Directly-referenced label nodes count even when hidden (AccName 2.A).
-      labelNodes.forEach((n, i) => {
-        const label = n.getAttribute("aria-label");
-        if (label) {
-          text += label;
-          languages.add(nodeLanguage(n));
-        } else {
-          text += nodeText(n, true, languages);
-        }
-        if (i < labelNodes.length - 1) text += " ";
-      });
-      const normalized = normalizeWhitespace(text, true).trim();
-      if (normalized !== "") {
-        return [normalized, true, sharedLanguage(languages)];
-      }
-    }
-  }
-
-  // 2.C
-  const label = normalizeWhitespace(el.getAttribute("aria-label") ?? "", true).trim();
-  if (label) {
-    return [label, true, nodeLanguage(el)];
-  }
-
-  // Not part of the AccName algorithm proper (which computes a name, not a
-  // description) — used here as a fallback source for the Guided Navigation
-  // `description` field specifically, e.g. a <figure aria-describedby="...">
-  // pointing to a longer, possibly hidden, description elsewhere in the document.
-  const describedBy = (el.getAttribute("aria-describedby") ?? "").trim();
-  if (describedBy) {
-    const ids = [...new Set(describedBy.split(/\s+/).filter(Boolean))];
-    const nodes = ids
-      .map((id) => el.ownerDocument.getElementById(id))
-      .filter((n): n is HTMLElement => n !== null);
-    if (nodes.length > 0) {
-      const languages = new Set<string>();
-      const text = nodes.map((n) => nodeText(n, true, languages)).join(" ");
-      const normalized = normalizeWhitespace(text, true).trim();
-      if (normalized !== "") {
-        return [normalized, true, sharedLanguage(languages)];
-      }
-    }
-  }
-
-  // 2.D (partial support)
   const tagName = el.tagName.toLowerCase();
-  if (tagName === "img") {
-    const alt = normalizeWhitespace(el.getAttribute("alt") ?? "", true).trim();
-    if (alt) return [alt, true, nodeLanguage(el)];
-    // 2.I fallback for images: the title attribute
-    const title = normalizeWhitespace(el.getAttribute("title") ?? "", true).trim();
-    if (title) return [title, true, nodeLanguage(el)];
-  } else if (tagName === "svg") {
-    // The accessible name of an SVG comes from its <title> child
-    const title = el.querySelector(":scope > title");
-    if (title) {
-      const { text, language } = normalizedNodeText(title);
-      if (text) return [text, true, language];
+  // Roles which cannot be named (WAI-ARIA 5.2.8.6): paragraphs, captions, and elements with no role of
+  // their own, which are generic, except a link.
+  const namable = !roles.some((role) => role === "paragraph" || role === "caption") && (roles.length > 0 || (tagName === "a" && el.hasAttribute("href")));
+  let name: string | null = null;
+  let titleIsName = false;
+  // A table's first child caption names it, else describes it (HTML-AAM 4.1.11, 4.2); a hidden one does neither.
+  const firstCaption = tagName === "table" ? el.querySelector(":scope > caption") : null;
+  const caption = firstCaption && !nodeIsHidden(firstCaption) ? firstCaption : null;
+  let captionIsName = false;
+
+  const labelledBy = referencedText(el, "aria-labelledby");
+  const label = attributeText(el, "aria-label");
+  if (labelledBy) {
+    name = labelledBy;
+    captionIsName = !!caption?.id && (el.getAttribute("aria-labelledby") ?? "").split(/\s+/).includes(caption.id);
+  } else if (label) {
+    name = label;
+  } else {
+    let host: string | null = null;
+    // An empty alt marks a decorative image, which no title names (HTML-AAM 4.1.10).
+    let decorative = false;
+    if (tagName === "img" && el.hasAttribute("alt")) {
+      host = attributeText(el, "alt");
+      decorative = !host;
+    } else if (tagName === "img" && !el.hasAttribute("title")) {
+      host = loneImageCaption(el);
+    } else if (tagName === "svg") {
+      const title = el.querySelector(":scope > title");
+      if (title) host = normalizedNodeText(title).text;
+    } else if (tagName === "math") {
+      // MathML Core's spoken form, not part of AccName.
+      host = attributeText(el, "alttext");
+    } else if (caption) {
+      host = labelText([caption]);
+      captionIsName = !!host;
     }
-  } else if (tagName === "math") {
-    // MathML Core's spoken-form fallback (not part of the ARIA AccName algorithm)
-    const alttext = normalizeWhitespace(el.getAttribute("alttext") ?? "", true).trim();
-    if (alttext) return [alttext, true, nodeLanguage(el)];
+    const title = attributeText(el, "title");
+    if (host) {
+      name = host;
+    } else if (!decorative && title && titleNames(tagName, roles)) {
+      name = title;
+      titleIsName = true;
+    }
   }
 
-  return [null, true, ""];
+  // The first source present is the description, even when it resolves to nothing.
+  let description: string | null = null;
+  if (el.hasAttribute("aria-describedby")) {
+    description = referencedText(el, "aria-describedby");
+  } else if (el.hasAttribute("aria-description")) {
+    description = attributeText(el, "aria-description") || null;
+  } else if (tagName === "svg" && el.querySelector(":scope > desc")) {
+    description = normalizedNodeText(el.querySelector(":scope > desc")!).text || null;
+  } else if (caption && !captionIsName) {
+    description = labelText([caption]);
+  } else if (!titleIsName && titleNames(tagName, roles)) {
+    description = attributeText(el, "title") || null;
+  }
+
+  return { name: namable ? name : null, description, visible: true };
 }
 
 const ssmlTags: Record<string, [string, Record<string, string>?]> = {

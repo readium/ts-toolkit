@@ -1,0 +1,13 @@
+{
+  "id": "table-caption-link",
+  "description": "A <caption> holding a link",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "caption",
+    "row",
+    "cell"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

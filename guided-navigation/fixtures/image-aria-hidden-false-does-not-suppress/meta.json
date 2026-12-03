@@ -1,0 +1,10 @@
+{
+  "id": "image-aria-hidden-false-does-not-suppress",
+  "description": "Swift accessibility case: aria-hidden=\"false\" does not suppress",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

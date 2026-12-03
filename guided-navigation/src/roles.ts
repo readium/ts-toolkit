@@ -101,6 +101,7 @@ const epubTypeRoles: Record<string, GndRole> = {
   credit: "credit",
   credits: "credits",
   dedication: "dedication",
+  description: "description", // https://github.com/w3c/epub-specs/issues/2936
   glossdef: "definition",
   endnote: "footnote",
   endnotes: "endnotes",
@@ -206,6 +207,7 @@ export const nonSelfNestingRoles: ReadonlySet<GndRole> = new Set([
   "credits",
   "dedication",
   "definition",
+  "description",
   "endnotes",
   "epigraph",
   "epilogue",
@@ -243,11 +245,17 @@ export const nonSelfNestingRoles: ReadonlySet<GndRole> = new Set([
 const tableOwnedTags = new Set(["tr", "td", "th"]);
 const tableOwnedIntermediateTags = new Set(["tr", "thead", "tbody", "tfoot"]);
 
+// Role tokens compare case-insensitively.
+function roleTokens(el: Element): string[] {
+  return (el.getAttribute("role") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+// The first recognized role token wins (WAI-ARIA), and an ARIA label or description cancels a
+// presentational role ("Presentational Roles Conflict Resolution"), with Swift's subset of global attributes.
 function isElementPresentational(el: Element): boolean {
-  const role = el.getAttribute("role");
-  if (!role) return false;
-  const vals = role.split(/\s+/).filter(Boolean);
-  return vals.includes("presentation") || vals.includes("none");
+  const first = roleTokens(el).find((val) => val === "heading" || Object.hasOwn(ariaRoles, val));
+  if (first !== "presentation" && first !== "none") return false;
+  return !["aria-label", "aria-labelledby", "aria-describedby", "aria-description", "aria-details"].some((attr) => el.hasAttribute(attr));
 }
 
 function hasExplicitAriaRole(el: Element): boolean {
@@ -266,9 +274,7 @@ function inheritsTablePresentation(el: Element, tagName: string): boolean {
 }
 
 function hasRole(el: Element, role: string): boolean {
-  const attr = el.getAttribute("role");
-  if (!attr) return false;
-  return attr.split(/\s+/).filter(Boolean).includes(role);
+  return roleTokens(el).includes(role);
 }
 
 function isTableContainer(el: Element): boolean {
@@ -309,27 +315,21 @@ function isFirstRowOfTable(tr: Element): boolean {
 // tag-name mapping below that every element gets for free.
 function computeAttrRoles(el: Element): { attrRoles: GndRole[]; presentational: boolean } {
   const attrRoles: GndRole[] = [];
-  let presentational = false;
+  const presentational = isElementPresentational(el);
 
-  const role = el.getAttribute("role");
-  if (role) {
-    for (const val of role.split(/\s+/).filter(Boolean)) {
-      if (val === "presentation" || val === "none") {
-        presentational = true;
-      }
-      if (val === "heading") {
-        // The heading level comes from aria-level. It defaults to 2:
-        // https://www.w3.org/TR/wai-aria/#heading
-        let level = 2;
-        const ariaLevel = parseInt(el.getAttribute("aria-level") ?? "", 10);
-        if (Number.isFinite(ariaLevel) && ariaLevel >= 1) {
-          level = Math.min(ariaLevel, 6);
-        }
-        attrRoles.push(headingRoles[level - 1]);
-      } else if (ariaRoles[val]) {
-        attrRoles.push(ariaRoles[val]);
-      }
+  // Only the first recognized ARIA role applies, even a cancelled presentational one.
+  const ariaRole = roleTokens(el).find((val) => val === "heading" || Object.hasOwn(ariaRoles, val));
+  if (ariaRole === "heading") {
+    // The heading level comes from aria-level. It defaults to 2:
+    // https://www.w3.org/TR/wai-aria/#heading
+    let level = 2;
+    const ariaLevel = parseInt(el.getAttribute("aria-level") ?? "", 10);
+    if (Number.isFinite(ariaLevel) && ariaLevel >= 1) {
+      level = Math.min(ariaLevel, 6);
     }
+    attrRoles.push(headingRoles[level - 1]);
+  } else if (ariaRole && ariaRole !== "presentation" && ariaRole !== "none") {
+    attrRoles.push(ariaRoles[ariaRole]);
   }
 
   // epub:type is only meaningful (and only ever set) in XHTML documents with
@@ -347,12 +347,6 @@ function computeAttrRoles(el: Element): { attrRoles: GndRole[]; presentational: 
   return { attrRoles, presentational };
 }
 
-// Whether el's role was explicitly authored (`role=`/`epub:type`), not just
-// inferred from its tag — e.g. a credit line vs. a plain `<p>`/`<pre>`.
-export function hasExplicitRole(el: Element): boolean {
-  const { attrRoles, presentational } = computeAttrRoles(el);
-  return attrRoles.length > 0 || presentational;
-}
 
 export function extractNodeRoles(el: Element): GndRole[] {
   const roles: GndRole[] = [];

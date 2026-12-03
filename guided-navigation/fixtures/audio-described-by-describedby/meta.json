@@ -1,0 +1,11 @@
+{
+  "id": "audio-described-by-describedby",
+  "description": "Swift accessibility case: aria-describedby describes an audio",
+  "role": "audio",
+  "rolesCovered": [
+    "paragraph",
+    "audio"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

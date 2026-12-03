@@ -1,0 +1,12 @@
+{
+  "id": "noteref-aria-label",
+  "description": "A noteref with an aria-label keeps its own text and carries the label as its name",
+  "role": "noteref",
+  "rolesCovered": [
+    "paragraph",
+    "noteref",
+    "footnote"
+  ],
+  "sourceRef": "https://www.w3.org/TR/dpub-aria-1.1/#doc-noteref",
+  "inputKind": "fragment"
+}

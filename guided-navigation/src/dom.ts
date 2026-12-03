@@ -7,6 +7,11 @@ export function hasElementChild(el: Element): boolean {
   return false;
 }
 
+// ARIA token values compare case-insensitively.
+export function isAriaHidden(el: Element): boolean {
+  return el.getAttribute("aria-hidden")?.toLowerCase() === "true";
+}
+
 export function isAncestorOf(anc: Element, n: Element): boolean {
   for (let p: Element | null = n; p; p = p.parentElement) {
     if (p === anc) return true;

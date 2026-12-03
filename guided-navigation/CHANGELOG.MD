@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [1.6.0] – 2026-12-03
+
+### Changed
+
+- **Breaking:** objects carry an accessible `name` and `description` as plain strings, following the Guided Navigation README and [AccName 1.2](https://www.w3.org/TR/accname-1.2/), instead of a `description` object holding the name. Neither has a language
+- The name comes from `aria-labelledby`, `aria-label`, then an image's `alt`, an `<svg>`'s `<title>` or MathML `alttext`, then `title` on images, audio, video, math, figures and tables
+- The description comes from the first of `aria-describedby`, `aria-description`, an `<svg>`'s `<desc>`, or a `title` not used as the name, even when that source resolves to nothing. `aria-describedby` no longer names a node, so a figure with only a description keeps its content
+- An image with an empty `alt` is decorative even when it has a `title`
+- A table's first visible `<caption>` is its name, or its description when `aria-label` or `aria-labelledby` names the table ([HTML-AAM](https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation)). The caption stays a `caption` object
+- A name or description from `aria-labelledby`, `aria-describedby` or a caption takes all of its content, e.g. a glossref's term or a credit, instead of leaving out elements with a role of their own. Blocks in it are set apart by a space
+- An image with no `alt` or `title`, alone in a figure with a `<figcaption>`, is named by the figcaption ([HTML-AAM](https://www.w3.org/TR/html-aam-1.0/#img-element-accessible-name-computation)). The figcaption stays a `caption` object, as the figure itself isn't named by it
+- `aria-hidden` and `role` values compare case-insensitively, and the first recognized `role` token wins, so `role="img presentation"` is an image
+- `role="presentation"` or `"none"` is ignored on an element with `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-description` or `aria-details` ([WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none)) without falling back to a later `role` token, and a presentational element has no name or description
+- The `xml:lang` fixtures check a paragraph's language instead of an image's `alt`
+- A noteref's `aria-label` or `aria-labelledby` is its `name`, like a link's. It was dropped before
+- **Breaking:** a pagebreak's label (`aria-labelledby`, `aria-label` or `title`) is its `name`, no longer its `text`, as its children are presentational in DPUB-ARIA. Its own content is its `text` only when it has no label. `isAriaSubstituted` is removed: nothing in an object's `text` comes from elsewhere than the page
+- **Breaking:** a link, glossref or biblioref named by `aria-label` or `aria-labelledby` keeps its own text and carries the label as its `name`, as a link's children aren't presentational in WAI-ARIA. `substitutedOwnSelector` is removed
+- Elements whose ARIA role can't be named ([WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#namefromprohibited)) get no `name`: paragraphs, captions, and elements with no role of their own other than links, e.g. a plain `<div>` or `<span>`. Their description is kept
+- **Breaking:** a figure named by `aria-label` or `aria-labelledby` keeps its content and its figcaption, with the figcaption's references in place. A name only replaces the content of an image (`img`, `role="img"`, `<svg>`), whose children [WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#childrenArePresentational) makes presentational
+
+### Added
+
+- `description` role from `epub:type="description"`, proposed in [w3c/epub-specs#2936](https://github.com/w3c/epub-specs/issues/2936)
+- Fixture for a description
+- Fixtures for an image's `title`, `alt` with `title`, empty `alt` with `title`, `aria-description`, a dangling or empty `aria-describedby`, an `<svg>`'s `<title>` and `<desc>`, a figure described but not named, a figcaption holding a noteref or a glossref, and a table's `title`
+- Fixtures for a table caption holding a biblioref, a noteref, a glossref, an abbreviation, a link, a language switch or paragraphs, a hidden caption, and a caption alongside `aria-label` and `aria-describedby`
+- Fixtures for an image named by its figure's figcaption, and one that isn't because the figure holds other content
+- Fixtures from the Swift toolkit's accessibility cases for images, SVG, audio, video and tables
+- Fixture for a figure named by its figcaption, which holds a noteref
+- Fixture for a noteref with an `aria-label`
+
+### Removed
+
+- Fixtures for the language of an `alt`, `aria-labelledby` or `aria-describedby` text, or of a pagebreak's label, which names and descriptions no longer carry
+
 ## [1.5.0] – 2026-11-24
 
 ### Added

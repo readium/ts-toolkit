@@ -1,6 +1,6 @@
 {
   "id": "figure-aria-label-caption",
-  "description": "A figure with an aria-label and a figcaption — the label becomes the figure's description and replaces its content, figcaption included",
+  "description": "A figure with an aria-label and a figcaption — the label becomes the figure's name, and its content and figcaption stay",
   "role": "figure",
   "rolesCovered": [
     "figure",

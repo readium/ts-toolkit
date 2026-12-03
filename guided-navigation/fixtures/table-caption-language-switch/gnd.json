@@ -1,0 +1,25 @@
+{
+  "role": ["table"],
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "language": "fr",
+        "ssml": "Le <lang xml:lang=\"en\">roster</lang> de l'équipe"
+      }
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "language": "fr",
+            "plain": "Ada"
+          }
+        }
+      ]
+    }
+  ],
+  "name": "Le roster de l'équipe"
+}

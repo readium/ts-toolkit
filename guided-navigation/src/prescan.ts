@@ -1,5 +1,5 @@
 import { extractNodeRoles } from "./roles.ts";
-import { isAncestorOf } from "./dom.ts";
+import { isAncestorOf, isAriaHidden } from "./dom.ts";
 import { decodeIdFragment } from "./textrefFragment.ts";
 
 function hasEndnotesAncestor(el: Element): boolean {
@@ -17,7 +17,7 @@ export function prescan(root: Element, ids: Map<string, Element>, suppressed: Se
   const walk = (n: Element, hidden: boolean) => {
     const id = n.getAttribute("id");
     if (id && !ids.has(id)) ids.set(id, n);
-    hidden = hidden || n.getAttribute("aria-hidden") === "true" || n.hasAttribute("hidden");
+    hidden = hidden || isAriaHidden(n) || n.hasAttribute("hidden");
     if (!hidden && n.tagName.toLowerCase() === "a") {
       const roles = extractNodeRoles(n);
       if (roles.includes("noteref")) {

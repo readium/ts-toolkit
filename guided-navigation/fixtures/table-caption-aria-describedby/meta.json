@@ -1,0 +1,13 @@
+{
+  "id": "table-caption-aria-describedby",
+  "description": "A table named by aria-label and described by aria-describedby: its <caption> is neither",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "caption",
+    "row",
+    "cell"
+  ],
+  "sourceRef": "https://www.w3.org/TR/html-aam-1.0/#table-element-accessible-name-computation",
+  "inputKind": "fragment"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "image-role-none-suppresses",
+  "description": "Swift accessibility case: role=\"none\" suppresses both",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

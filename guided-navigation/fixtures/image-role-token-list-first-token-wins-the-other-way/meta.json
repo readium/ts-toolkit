@@ -1,0 +1,10 @@
+{
+  "id": "image-role-token-list-first-token-wins-the-other-way",
+  "description": "Swift accessibility case: …and the same rule keeps a later presentation from applying",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

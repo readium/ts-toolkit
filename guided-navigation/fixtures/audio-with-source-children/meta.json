@@ -1,0 +1,10 @@
+{
+  "id": "audio-with-source-children",
+  "description": "Swift accessibility case: source children do not change the name",
+  "role": "audio",
+  "rolesCovered": [
+    "audio"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

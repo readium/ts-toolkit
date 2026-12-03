@@ -1,0 +1,12 @@
+{
+  "id": "image-figcaption-captions-a-named-image",
+  "description": "Swift accessibility case: A figcaption captions an image which already has a name",
+  "role": "image",
+  "rolesCovered": [
+    "figure",
+    "image",
+    "caption"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

@@ -1,0 +1,47 @@
+{
+  "role": ["table"],
+  "description": "A tooltip",
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "Quarterly revenue"
+      }
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["columnheader"],
+          "text": {
+            "plain": "Quarter"
+          }
+        },
+        {
+          "role": ["columnheader"],
+          "text": {
+            "plain": "Revenue"
+          }
+        }
+      ]
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "Q1"
+          }
+        },
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "120"
+          }
+        }
+      ]
+    }
+  ],
+  "name": "Quarterly revenue"
+}

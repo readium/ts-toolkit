@@ -1,0 +1,10 @@
+{
+  "id": "svg-nested-desc-is-ignored",
+  "description": "Swift accessibility case: A desc nested in a g does not count either",
+  "role": "image",
+  "rolesCovered": [
+    "image"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

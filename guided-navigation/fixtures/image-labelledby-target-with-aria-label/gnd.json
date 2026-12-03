@@ -1,0 +1,15 @@
+{
+  "text": {
+    "language": "en",
+    "plain": "ignore me",
+    "ssml": "ignore me <readium:image id=\"image1\" />"
+  },
+  "children": [
+    {
+      "role": ["image"],
+      "id": "image1",
+      "imgref": "assets/apple.png",
+      "name": "Red apple"
+    }
+  ]
+}

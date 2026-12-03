@@ -1,0 +1,20 @@
+{
+  "role": ["figure"],
+  "children": [
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png"
+    },
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "Another apple"
+    },
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "A red apple"
+      }
+    }
+  ]
+}

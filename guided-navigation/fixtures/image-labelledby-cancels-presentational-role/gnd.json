@@ -1,0 +1,16 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "id": "pr-labelledby",
+      "text": {
+        "plain": "Red apple"
+      }
+    },
+    {
+      "role": ["image"],
+      "imgref": "assets/apple.png",
+      "name": "Red apple"
+    }
+  ]
+}

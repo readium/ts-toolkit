@@ -1,0 +1,11 @@
+{
+  "id": "figure-describedby-with-content",
+  "description": "A figure with only aria-describedby around visible content",
+  "role": "figure",
+  "rolesCovered": [
+    "figure",
+    "preformatted"
+  ],
+  "sourceRef": "https://www.w3.org/TR/accname-1.2/#mapping_additional_nd_description",
+  "inputKind": "fragment"
+}

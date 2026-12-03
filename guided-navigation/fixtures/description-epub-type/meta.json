@@ -1,0 +1,10 @@
+{
+  "id": "description-epub-type",
+  "description": "description role via epub:type=\"description\" on a <p>",
+  "role": "description",
+  "rolesCovered": [
+    "description"
+  ],
+  "sourceRef": "https://github.com/w3c/epub-specs/issues/2936",
+  "inputKind": "document"
+}

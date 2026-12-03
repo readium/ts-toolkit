@@ -1,0 +1,10 @@
+{
+  "id": "svg-role-presentation-suppresses-svg",
+  "description": "Swift accessibility case: role=\"presentation\" suppresses the SVG",
+  "role": "image",
+  "rolesCovered": [
+    "paragraph"
+  ],
+  "sourceRef": "https://github.com/readium/swift-toolkit/blob/develop/Tests/Samples/accessibility-properties/cases.toml",
+  "inputKind": "fragment"
+}

@@ -1,6 +1,6 @@
 {
   "id": "table-aria-label-caption",
-  "description": "A table with an aria-label and a <caption> — the label becomes the table's description and the caption stays a caption child",
+  "description": "A table with an aria-label and a <caption> — the label becomes the table's name, the caption its description, and the caption stays a caption child",
   "role": "table",
   "rolesCovered": [
     "table",

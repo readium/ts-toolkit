@@ -1,0 +1,24 @@
+{
+  "role": ["table"],
+  "description": "Updated weekly.",
+  "children": [
+    {
+      "role": ["caption"],
+      "text": {
+        "plain": "Team roster"
+      }
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "Ada"
+          }
+        }
+      ]
+    }
+  ],
+  "name": "Engineering team"
+}

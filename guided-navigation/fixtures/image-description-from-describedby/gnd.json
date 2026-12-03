@@ -1,0 +1,17 @@
+{
+  "children": [
+    {
+      "role": ["paragraph"],
+      "id": "db-apple",
+      "text": {
+        "plain": "A ripe apple on a white background."
+      }
+    },
+    {
+      "role": ["image"],
+      "description": "A ripe apple on a white background.",
+      "imgref": "assets/apple.png",
+      "name": "Red apple"
+    }
+  ]
+}
