@@ -690,9 +690,19 @@
     }
   },
   {
+    "id": "description-epub-type",
+    "dir": "description-epub-type",
+    "role": "description",
+    "description": "description role via epub:type=\"description\" on a <p>",
+    "files": {
+      "input": "input.xhtml",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "description-roleless-lone-child",
     "dir": "description-roleless-lone-child",
-    "role": "description",
+    "role": "accessible-description",
     "description": "A lone roleless child with a description is not hoisted into its parent",
     "files": {
       "input": "input.html",
@@ -702,7 +712,7 @@
   {
     "id": "description-roleless-wrapper",
     "dir": "description-roleless-wrapper",
-    "role": "description",
+    "role": "accessible-description",
     "description": "A roleless wrapper with a description is kept as an object, not spliced into its parent",
     "files": {
       "input": "input.html",

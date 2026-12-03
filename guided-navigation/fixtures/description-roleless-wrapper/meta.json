@@ -1,7 +1,7 @@
 {
   "id": "description-roleless-wrapper",
   "description": "A roleless wrapper with a description is kept as an object, not spliced into its parent",
-  "role": "description",
+  "role": "accessible-description",
   "rolesCovered": [
     "paragraph"
   ],

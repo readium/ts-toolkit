@@ -101,6 +101,7 @@ const epubTypeRoles: Record<string, GndRole> = {
   credit: "credit",
   credits: "credits",
   dedication: "dedication",
+  description: "description", // https://github.com/w3c/epub-specs/issues/2936
   glossdef: "definition",
   endnote: "footnote",
   endnotes: "endnotes",
@@ -206,6 +207,7 @@ export const nonSelfNestingRoles: ReadonlySet<GndRole> = new Set([
   "credits",
   "dedication",
   "definition",
+  "description",
   "endnotes",
   "epigraph",
   "epilogue",

@@ -27,6 +27,8 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 ### Added
 
+- `description` role from `epub:type="description"`, proposed in [w3c/epub-specs#2936](https://github.com/w3c/epub-specs/issues/2936)
+- Fixture for a description
 - Fixtures for an image's `title`, `alt` with `title`, empty `alt` with `title`, `aria-description`, a dangling or empty `aria-describedby`, an `<svg>`'s `<title>` and `<desc>`, a figure described but not named, a figcaption holding a noteref or a glossref, and a table's `title`
 - Fixtures for a table caption holding a biblioref, a noteref, a glossref, an abbreviation, a link, a language switch or paragraphs, a hidden caption, and a caption alongside `aria-label` and `aria-describedby`
 - Fixtures for an image named by its figure's figcaption, and one that isn't because the figure holds other content
