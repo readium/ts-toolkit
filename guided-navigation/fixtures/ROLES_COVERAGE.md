@@ -66,7 +66,7 @@ renaming, or removing a fixture.
 | `pagelist` | `pagelist-epub-type`, `pagelist-role-aria` |
 | `panel` | `panel-epub-type`, `panel-object-role-img`, `panel-role-img-labelled`, `panel-svg-epub-type` |
 | `panelGroup` | `panel-group-epub-type` |
-| `paragraph` | `paragraph-basic` |
+| `paragraph` | `paragraph-basic`, `role-cancelled-presentation-no-fallback` |
 | `part` | `part-epub-type`, `part-role-aria` |
 | `preface` | `preface-epub-type`, `preface-role-aria` |
 | `preformatted` | `preformatted-html-native` |
@@ -86,4 +86,4 @@ renaming, or removing a fixture.
 | `toc` | `toc-epub-type`, `toc-role-aria` |
 | `video` | `video-aria-hidden-suppresses`, `video-html-native`, `video-in-a-figure-gets-the-caption`, `video-no-description`, `video-title-describes-when-aria-label-names` |
 
-340 fixtures across 78 roles.
+341 fixtures across 78 roles.

@@ -1,0 +1,10 @@
+{
+  "id": "role-cancelled-presentation-no-fallback",
+  "description": "A labelled role=\"none img\" cancels none without falling back to img: the element keeps its visible text",
+  "role": "paragraph",
+  "rolesCovered": [
+    "paragraph"
+  ],
+  "sourceRef": "https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none",
+  "inputKind": "fragment"
+}

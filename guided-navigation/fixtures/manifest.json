@@ -1643,7 +1643,7 @@
     "id": "image-unvalidated-role-token",
     "dir": "image-unvalidated-role-token",
     "role": "image",
-    "description": "Swift accessibility case: Unknown role tokens are not skipped",
+    "description": "Swift accessibility case: an unknown role token is skipped, as in browsers, so presentation applies",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -2674,6 +2674,16 @@
     "dir": "region-role-aria",
     "role": "region",
     "description": "region role via explicit ARIA role=\"region\"",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "role-cancelled-presentation-no-fallback",
+    "dir": "role-cancelled-presentation-no-fallback",
+    "role": "paragraph",
+    "description": "A labelled role=\"none img\" cancels none without falling back to img: the element keeps its visible text",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"

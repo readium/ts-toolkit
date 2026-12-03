@@ -317,20 +317,19 @@ function computeAttrRoles(el: Element): { attrRoles: GndRole[]; presentational: 
   const attrRoles: GndRole[] = [];
   const presentational = isElementPresentational(el);
 
-  for (const val of roleTokens(el)) {
-    if (val === "presentation" || val === "none") continue;
-    if (val === "heading") {
-      // The heading level comes from aria-level. It defaults to 2:
-      // https://www.w3.org/TR/wai-aria/#heading
-      let level = 2;
-      const ariaLevel = parseInt(el.getAttribute("aria-level") ?? "", 10);
-      if (Number.isFinite(ariaLevel) && ariaLevel >= 1) {
-        level = Math.min(ariaLevel, 6);
-      }
-      attrRoles.push(headingRoles[level - 1]);
-    } else if (ariaRoles[val]) {
-      attrRoles.push(ariaRoles[val]);
+  // Only the first recognized ARIA role applies, even a cancelled presentational one.
+  const ariaRole = roleTokens(el).find((val) => val === "heading" || Object.hasOwn(ariaRoles, val));
+  if (ariaRole === "heading") {
+    // The heading level comes from aria-level. It defaults to 2:
+    // https://www.w3.org/TR/wai-aria/#heading
+    let level = 2;
+    const ariaLevel = parseInt(el.getAttribute("aria-level") ?? "", 10);
+    if (Number.isFinite(ariaLevel) && ariaLevel >= 1) {
+      level = Math.min(ariaLevel, 6);
     }
+    attrRoles.push(headingRoles[level - 1]);
+  } else if (ariaRole && ariaRole !== "presentation" && ariaRole !== "none") {
+    attrRoles.push(ariaRoles[ariaRole]);
   }
 
   // epub:type is only meaningful (and only ever set) in XHTML documents with
