@@ -56,6 +56,8 @@ export interface ReadAloudUtterance {
 
 export interface ReadAloudListeners {
     stateChanged?: (state: ReadAloudState) => void;
+    /** Playback is asked for, but the utterance's audio isn't there yet, e.g. while a speech server synthesizes it. Its start, a pause, a stop or an error ends the wait. */
+    waiting?: () => void;
     utteranceChanged?: (utterance: ReadAloudUtterance) => void;
     /** The reader moved away from the spoken text, or came back to it. */
     detachedChanged?: (detached: boolean) => void;
@@ -498,6 +500,7 @@ export class ReadAloudNavigator {
             this.listeners.voicesChanged?.();
         });
         on("languagefallback", event => this.listeners.languageFallback?.(event.detail.language));
+        on("waiting", () => this.listeners.waiting?.());
         on("start", event => {
             // Engines that don't report the voice speaking are taken to use theirs.
             this.spokenVoice = event.detail?.voice ?? this.engine.getCurrentVoice();

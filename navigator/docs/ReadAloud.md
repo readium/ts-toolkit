@@ -14,6 +14,7 @@ await navigator.load();
 
 const readAloud = new ReadAloudNavigator(navigator, {
   stateChanged: (state) => {},
+  waiting: () => {},
   utteranceChanged: ({ text, locators }) => {},
   wordChanged: (locator, word) => {},
   voicesChanged: () => {},
@@ -62,7 +63,9 @@ const readAloud = new ReadAloudNavigator(navigator, listeners, {
 });
 ```
 
-The engine is used as given: its voices aren't limited to the publication's languages. See [`@readium/speech`](https://github.com/readium/speech)'s documentation for its engines and their options, including falling back from one to another.
+The engine is used as given: its voices aren't limited to the publication's languages. See [`@readium/speech`](https://github.com/readium/speech)'s documentation for its engines and their options, including falling back from one to another, or speaking each language with a different one.
+
+When playback is asked for, an engine may not have the utterance's audio yet, e.g. while a speech server synthesizes it: the `waiting` listener is then called. The utterance's start ends the wait, as does a pause, a stop or an error. See [`"waiting"` events](https://github.com/readium/speech/blob/main/docs/Playback.md#waiting-events) in `@readium/speech`'s documentation.
 
 ## Customizing announcements and sentences
 

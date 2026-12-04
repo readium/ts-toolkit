@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- `waiting` read-aloud listener, called when playback is asked for but the engine doesn't have the utterance's audio yet, e.g. while a speech server synthesizes it
+
+### Changed
+
+- Read aloud uses `@readium/speech` 0.26: descriptions are announced at the `"most"` verbosity and can be skipped, and an image, figure or table whose caption holds more than text, e.g. a note reference, is announced before its caption is read. A node's name and description are spoken only when the verbosity announces its role, and a name read in place of a heading's or link's content, e.g. from `aria-label`, stands for all of it. A note or page break at the very start of its block is read before the block, and with `interruptions` set to `"inline"`, notes and page breaks are read as utterances of their own where they stand
+- **Breaking:** in `contextualizationOverrides`, the catalog entry for a node's description is `accessibleDescription`, no longer `description`, and the `{{ description }}` placeholder is `{{ name }}`
+
+### Fixed
+
+- An utterance starting with a link or other inline element highlights its paragraph, instead of that element alone
+- A note, bibliography entry or definition without text of its own on the page is no longer highlighted in its reference's text
+- With a `SpeechServerEngine`, pausing while an utterance is synthesized pauses it, and a prefetched utterance arriving while paused no longer resumes playback
+
 ## [2.17.0] – 2026-11-25
 
 ### Changed
