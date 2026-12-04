@@ -9,7 +9,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 ### Added
 
-- `waiting` read-aloud listener, called when playback is asked for but the engine doesn't have the utterance's audio yet, e.g. while a speech server synthesizes it
+- `waiting` read-aloud listener, called with `true` when playback is asked for but the engine doesn't have the utterance's audio yet, e.g. while a speech server synthesizes it, and with `false` once the wait ends
 
 ### Changed
 

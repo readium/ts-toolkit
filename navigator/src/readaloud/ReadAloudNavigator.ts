@@ -56,8 +56,8 @@ export interface ReadAloudUtterance {
 
 export interface ReadAloudListeners {
     stateChanged?: (state: ReadAloudState) => void;
-    /** Playback is asked for, but the utterance's audio isn't there yet, e.g. while a speech server synthesizes it. Its start, a pause, a stop or an error ends the wait. */
-    waiting?: () => void;
+    /** Playback is asked for, but the utterance's audio isn't there yet, e.g. while a speech server synthesizes it. Called with `false` once its start, a pause, a stop or an error ends the wait. */
+    waiting?: (isWaiting: boolean) => void;
     utteranceChanged?: (utterance: ReadAloudUtterance) => void;
     /** The reader moved away from the spoken text, or came back to it. */
     detachedChanged?: (detached: boolean) => void;
@@ -182,6 +182,7 @@ export class ReadAloudNavigator {
     private lastState: ReadAloudState = "idle";
     // Paused with pause(), not auto-paused, so moving to another utterance keeps it paused.
     private pausedByUser = false;
+    private isWaiting = false;
 
     constructor(
         private readonly navigator: Navigator & Partial<DecorableNavigator> & {
@@ -500,8 +501,9 @@ export class ReadAloudNavigator {
             this.listeners.voicesChanged?.();
         });
         on("languagefallback", event => this.listeners.languageFallback?.(event.detail.language));
-        on("waiting", () => this.listeners.waiting?.());
+        on("waiting", () => this.setWaiting(true));
         on("start", event => {
+            this.setWaiting(false);
             // Engines that don't report the voice speaking are taken to use theirs.
             this.spokenVoice = event.detail?.voice ?? this.engine.getCurrentVoice();
             const utterance = this.speech.getCurrentContent();
@@ -545,6 +547,7 @@ export class ReadAloudNavigator {
             this.listeners.wordChanged?.(short, event.detail.word ?? "");
         });
         on("pause", () => {
+            this.setWaiting(false);
             this.clearBreak();
             this.progress.pause();
         });
@@ -588,12 +591,14 @@ export class ReadAloudNavigator {
             }
         });
         on("error", event => {
+            this.setWaiting(false);
             this.clearBreak();
             this.progress.reset();
             this.clearHighlights();
             this.listeners.error?.(event.detail);
         });
         on("stop", () => {
+            this.setWaiting(false);
             this.clearBreak();
             this.progress.reset();
             // A unit being loaded replaces the highlights once ready, so they're kept meanwhile.
@@ -1016,6 +1021,12 @@ export class ReadAloudNavigator {
         return this.piecesOf(utterance)
             .map(piece => piece.href && this.navigator.publication.readingOrder.findWithHref(piece.href.split("#")[0])?.href)
             .filter((href): href is string => !!href);
+    }
+
+    private setWaiting(isWaiting: boolean) {
+        if (isWaiting === this.isWaiting) return;
+        this.isWaiting = isWaiting;
+        this.listeners.waiting?.(isWaiting);
     }
 
     private notifyUtterance(utterance = this.speech.getCurrentContent()) {
