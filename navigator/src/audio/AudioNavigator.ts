@@ -262,11 +262,13 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 this._notifyTimelineChange(this.currentLocator);
                 this.listeners.positionChanged(this.currentLocator);
                 this._setupRemotePlayback();
+                if (this._playIntent) this.play();
             })
             .catch(() => {
                 this._isNavigating = false;
                 // Error already forwarded via the error event listener.
-            });
+            })
+            .finally(() => { this._playIntent = false; });
     }
 
     get settings(): AudioSettings {
@@ -489,8 +491,8 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 this.listeners.positionChanged(this.currentLocator);
                 return;
             }
+            this._playIntent = this._settings.autoPlay;
             await this.nextTrack();
-            if (this._settings.autoPlay) this.play();
         });
 
         this.pool.audioEngine.on("play", () => {
@@ -506,6 +508,8 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
         this.pool.audioEngine.on("pause", () => {
             if (this._isNavigating) return;
+            // The element pauses itself when a track ends; with autoPlay, the next track follows.
+            if (this.pool.audioEngine.getMediaElement().ended && this.canGoForward && this._settings.autoPlay) return;
             this.stopPositionPolling();
             this.listeners.pause(this.currentLocator);
         });
@@ -629,6 +633,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     async go(locator: Locator, _animated: boolean, cb: (ok: boolean) => void): Promise<void> {
+        let id: number | undefined;
         try {
             locator = this.ensureLocatorLocations(locator);
             const href = locator.href.split("#")[0];
@@ -640,11 +645,10 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 return;
             }
 
-            const id = ++this.navigationId;
+            id = ++this.navigationId;
             const previousTrackIndex = this.currentTrackIndex();
             const direction: "forward" | "backward" = trackIndex >= previousTrackIndex ? "forward" : "backward";
-            const wasPlaying = this.isPlaying || this._playIntent;
-            this._playIntent = wasPlaying;
+            this._playIntent = this.isPlaying || this._playIntent;
 
             this._isNavigating = true;
             this.stopPositionPolling();
@@ -669,15 +673,17 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 this.updateMediaSessionMetadata();
             }
 
-            if (wasPlaying) this.play();
+            if (this._playIntent) this.play();
 
             cb(true);
         } catch (error) {
             this._isNavigating = false;
+            if (id === this.navigationId && this._playIntent) this.listeners.pause(this.currentLocator);
             console.error("Failed to go to locator:", error);
             cb(false);
         } finally {
-            this._playIntent = false;
+            // A superseded go() must not clear the intent of the one that replaced it.
+            if (id === this.navigationId) this._playIntent = false;
         }
     }
 
@@ -705,14 +711,23 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     play(): void {
+        // Playback starts once the track has loaded; play events are ignored until then.
+        if (this._isNavigating) {
+            this._playIntent = true;
+            return;
+        }
         this.pool.audioEngine.play();
     }
 
     pause(): void {
+        // Pause events are ignored while a track loads, so report the cancelled play here.
+        if (this._isNavigating && this._playIntent) this.listeners.pause(this.currentLocator);
+        this._playIntent = false;
         this.pool.audioEngine.pause();
     }
 
     stop(): void {
+        this.pause();
         this.pool.audioEngine.stop();
     }
 
