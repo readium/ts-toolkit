@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Fixed
+
+- `AudioNavigator` no longer reports a pause when a track ends and the next one plays automatically
+- Pausing `AudioNavigator` while the next track loads, after a track ended or after `go()`, keeps it paused instead of playing once the track has loaded, and calls the `pause` listener right away
+- `AudioNavigator` calls the `pause` listener when it was playing and loading the next track fails
+- `AudioNavigator.play()` while a track loads now calls the `play` listener and resumes position updates once the track has loaded
+- `AudioNavigator.stop()` while a track loads keeps it stopped instead of playing once the track has loaded
+
 ## [2.18.0] – 2026-12-04
 
 ### Added
