@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- `hasMediaOverlay` (link) and `hasMediaOverlays` (publication): whether a reading order resource has a media overlay, without fetching it. That is a Guided Navigation alternate with a `duration`, or served as the Readium streamer's `~readium/media-overlay.json`
+
 ## [2.10.0] – 2026-12-03
 
 ### Changed
