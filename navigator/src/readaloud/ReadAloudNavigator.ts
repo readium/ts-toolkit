@@ -32,6 +32,7 @@ import { SpeechProgress } from "./SpeechProgress.ts";
 import { ReadFromPointerRule, defaultReadFromPointerRules } from "./ReadFromPointerRules.ts";
 import { ReadingHighlights } from "./ReadingHighlights.ts";
 import { LAYOUT_TOLERANCE, ReadingFollower, ReadingPoint } from "./ReadingFollower.ts";
+import { ReadingTurns } from "./ReadingTurns.ts";
 import {
     IReadAloudDefaults,
     IReadAloudPreferences,
@@ -115,6 +116,7 @@ export class ReadAloudNavigator {
     private readonly units: ReadingUnits;
     private readonly highlights: ReadingHighlights;
     private readonly follower: ReadingFollower;
+    private readonly turns: ReadingTurns;
     private readonly unsubscribers: (() => void)[] = [];
     private readonly _defaults: ReadAloudDefaults;
     private _preferences: ReadAloudPreferences;
@@ -192,6 +194,10 @@ export class ReadAloudNavigator {
             centerPoint: () => this.centerPoint(),
             pointLocator: point => this.pointLocator(point),
             detachedChanged: detached => this.listeners.detachedChanged?.(detached),
+        });
+        this.turns = new ReadingTurns(navigator, {
+            autoPause: () => this._settings.autoPause,
+            layout: () => this.layout(),
         });
         this._preferences = new ReadAloudPreferences(configuration.preferences);
         this._defaults = new ReadAloudDefaults(configuration.defaults);
@@ -554,8 +560,8 @@ export class ReadAloudNavigator {
                 if (!link) {
                     this.clearHighlights();
                     this.follower.attach();
-                } else if (this.awaitsTurn(link.href)) void this.awaitTurn(unit);
-                else void this.loadUnit(() => this.unitAfter(unit), () => 0, this.pausesBeforeUnit(link.href), performance.now());
+                } else if (this.turns.awaitsTurn(link.href)) void this.awaitTurn(unit);
+                else void this.loadUnit(() => this.unitAfter(unit), () => 0, this.turns.pausesBefore(link.href), performance.now());
                 return;
             }
             const queue = this.speech.getContentQueue();
@@ -564,17 +570,17 @@ export class ReadAloudNavigator {
             const nextHref = this.hrefsOf(queue[index + 1])[0];
             // Paused by speech's own auto-pause otherwise.
             if (state !== "playing") {
-                if (state === "paused" && nextHref && this.awaitsTurn(nextHref)) this.awaitedHref = nextHref;
+                if (state === "paused" && nextHref && this.turns.awaitsTurn(nextHref)) this.awaitedHref = nextHref;
                 return;
             }
-            const turnedIn = this.turnedInUtterance && this.layout() === Layout.reflowable && this.pausesAtPages();
+            const turnedIn = this.turnedInUtterance && this.layout() === Layout.reflowable && this.turns.pausesAtPages();
             if (turnedIn || this.pausesBetween(queue[index], queue[index + 1])) {
-                if (this.awaitsTurn(nextHref)) this.awaitedHref = nextHref;
+                if (this.turns.awaitsTurn(nextHref)) this.awaitedHref = nextHref;
                 // Stopping, not pausing, cancels the next utterance without a paused engine to resume.
                 this.pausedBefore = { unit: this.unit!, index: index + 1, current: true };
                 this.speech.stop();
                 this.notifyUtterance(queue[index + 1]);
-            } else if (this.layout() === Layout.reflowable && this.pausesAtPages()) {
+            } else if (this.layout() === Layout.reflowable && this.turns.pausesAtPages()) {
                 this.turnTo(index + 1);
             }
         });
@@ -715,7 +721,7 @@ export class ReadAloudNavigator {
                 // Nothing to read in this unit (e.g. only images): continue with the next one.
                 const link = this.units.linkAfter(unit);
                 if (link) {
-                    if (this.awaitedHref || this.awaitsTurn(link.href)) return this.awaitTurn(unit);
+                    if (this.awaitedHref || this.turns.awaitsTurn(link.href)) return this.awaitTurn(unit);
                     return this.loadUnit(() => this.unitAfter(unit), () => 0, this.loadPaused, this.loadSince);
                 }
                 this.clearHighlights();
@@ -838,16 +844,7 @@ export class ReadAloudNavigator {
         else this.speech.jumpTo(index, true);
     }
 
-    private pausesAtPages(): boolean {
-        const autoPause = this._settings.autoPause;
-        switch (this.layout()) {
-            case Layout.fixed: return autoPause === ReadAloudAutoPause.page || autoPause === ReadAloudAutoPause.spread;
-            case Layout.reflowable: return autoPause === ReadAloudAutoPause.page;
-            default: return false;
-        }
-    }
-
-    // Columns aren't told apart by hrefs, so the next utterance is followed and the viewport compared.
+    // The next utterance is followed to tell whether it starts on another page.
     private turnTo(index: number) {
         const next = this.speech.getContentQueue()[index];
         const locator = this.piecesOf(next).map(piece => this.locatorFor(piece)).find(locator => locator !== undefined);
@@ -857,11 +854,8 @@ export class ReadAloudNavigator {
         this.turning = turning;
         const stopped = performance.now();
         this.speech.stop();
-        const before = this.navigator.viewport?.progressions.get(locator.href);
-        const start = before?.start;
-        const end = before?.end;
-        const settle = (turned: boolean) => {
-            clearTimeout(timeout);
+        this.follower.followedHref = locator.href;
+        this.turns.turn(locator, turned => {
             if (this.turning !== turning) return;
             this.turning = undefined;
             if (turned) {
@@ -873,20 +867,7 @@ export class ReadAloudNavigator {
                 void this.resumePaused(this.pausedBefore, stopped);
             }
             this.notifyState();
-        };
-        // Expired comms callbacks are dropped, never called.
-        const timeout = setTimeout(() => settle(false), GO_TIMEOUT);
-        this.follower.followedHref = locator.href;
-        this.navigator.go(locator, false, ok => {
-            const after = this.navigator.viewport?.progressions.get(locator.href);
-            settle(ok && after !== undefined && (after.start !== start || after.end !== end));
         });
-    }
-
-    // Auto-pausing never turns a fixed-layout page, so the reader turns to `href` when it isn't displayed.
-    private awaitsTurn(href: string): boolean {
-        return this._settings.autoPause !== ReadAloudAutoPause.none && this.layout() === Layout.fixed &&
-            this.navigator.layout !== Layout.scrolled && !(this.navigator.viewport?.readingOrder ?? []).includes(href);
     }
 
     // Loads the page after `unit` paused, without turning to it.
@@ -902,15 +883,11 @@ export class ReadAloudNavigator {
         this.displayed = displayed;
         const wasDetached = this.follower.detached;
         const awaited = this.awaitedHref;
-        const readingOrder = this.navigator.publication.readingOrder;
-        const indices = displayed.map(href => readingOrder.findIndexWithHref(href));
-        const first = Math.min(...indices);
-        const last = Math.max(...previous.map(href => readingOrder.findIndexWithHref(href)));
-        // Pages with nothing to read are skipped up to the awaited one, so turning through them isn't moving away.
-        if (awaited && first === last + 1 && Math.max(...indices) < readingOrder.findIndexWithHref(awaited)) return;
+        const turn = this.turns.turnOf(previous, displayed, awaited);
+        if (turn === "through") return;
         this.userMoved(previous, displayed);
-        if (!awaited || !displayed.includes(awaited)) return;
-        if (first !== last + 1 || wasDetached) {
+        if (!awaited || !turn) return;
+        if (turn === "elsewhere" || wasDetached) {
             this.awaitedHref = undefined;
             return;
         }
@@ -973,27 +950,14 @@ export class ReadAloudNavigator {
         this.notifyState();
     }
 
-    // The next unit starts on another resource, which may still be in the displayed spread.
-    private pausesBeforeUnit(href: string): boolean {
-        if (!this.pausesAtPages()) return false;
-        const displayed = this.navigator.viewport?.readingOrder ?? [];
-        if (this._settings.autoPause !== ReadAloudAutoPause.spread || displayed.length === 0) return true;
-        return !displayed.includes(href);
-    }
-
     // Whether `next` starts on another page than `ended` ends on, or outside the displayed spread.
     private pausesBetween(ended: ReadiumSpeechUtterance, next: ReadiumSpeechUtterance | undefined): boolean {
-        if (!next || !this.pausesAtPages()) return false;
-        const start = this.hrefsOf(next)[0];
-        if (!start) return false;
+        if (!next) return false;
         // Detached, the viewport is where the reader moved to, and the loaded unit is the spread being read.
         const displayed = this.follower.detached && this.layout() === Layout.fixed
             ? this.unit?.links.map(link => link.href) ?? []
             : this.navigator.viewport?.readingOrder ?? [];
-        if (this._settings.autoPause === ReadAloudAutoPause.spread && displayed.length > 0) {
-            return !displayed.includes(start);
-        }
-        return start !== this.hrefsOf(ended).at(-1);
+        return this.turns.pausesBetween(this.hrefsOf(ended).at(-1), this.hrefsOf(next)[0], displayed);
     }
 
     private hrefsOf(utterance: ReadiumSpeechUtterance): string[] {
