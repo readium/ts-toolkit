@@ -9,6 +9,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 ### Added
 
+- `applyClassNames(classNames, group)` on `EpubNavigator` and `WebPubNavigator`, adding class names to what locators target in the displayed resources, through the injectables' `ClassNames` module, and removing them, in groups like decorations
 - `MediaOverlays`, the audio reading order of a publication's media overlays: the clips synchronizing audio with text, each media overlay in the order the reading order first reaches it and its clips in its own order, and `audioPublication()` to play their audio files as an audiobook with `AudioNavigator`
 
 ## [2.18.0] – 2026-12-04
