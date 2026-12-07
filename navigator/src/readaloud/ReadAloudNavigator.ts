@@ -1,5 +1,5 @@
 import { Layout, Locator, Profile, getCssSelector } from "@readium/shared";
-import { FrameClickEvent, PointedPieceRule, TextLayout, TextLineStarts } from "@readium/navigator-html-injectables";
+import { FrameClickEvent, PointedPieceRule, TextLayout } from "@readium/navigator-html-injectables";
 import {
     ContextualizationOverrides,
     createLocator,
@@ -31,6 +31,7 @@ import { GO_TIMEOUT, GuidedNavigationPool, ReadingUnit, ReadingUnits } from "./R
 import { SpeechProgress } from "./SpeechProgress.ts";
 import { ReadFromPointerRule, defaultReadFromPointerRules } from "./ReadFromPointerRules.ts";
 import { ReadingHighlights } from "./ReadingHighlights.ts";
+import { LAYOUT_TOLERANCE, ReadingFollower, ReadingPoint } from "./ReadingFollower.ts";
 import {
     IReadAloudDefaults,
     IReadAloudPreferences,
@@ -102,16 +103,6 @@ interface PausedPosition {
     current: boolean;
 }
 
-interface SpokenPoint {
-    /** Index of the piece among the watched ones. */
-    piece: number;
-    /** Offset in the piece's text, counting each run of whitespace as one character. */
-    offset: number;
-}
-
-// Subpixel scrolling and rounding of the reported line starts.
-const LAYOUT_TOLERANCE = 1;
-
 /**
  * Reads a publication aloud with a speech engine, alongside the navigator displaying it.
  * The spoken utterance and word are highlighted, and the navigator follows them.
@@ -123,6 +114,7 @@ export class ReadAloudNavigator {
     private readonly pool: GuidedNavigationPool;
     private readonly units: ReadingUnits;
     private readonly highlights: ReadingHighlights;
+    private readonly follower: ReadingFollower;
     private readonly unsubscribers: (() => void)[] = [];
     private readonly _defaults: ReadAloudDefaults;
     private _preferences: ReadAloudPreferences;
@@ -139,25 +131,14 @@ export class ReadAloudNavigator {
     private displayed: string[];
     // Speech stopped while following the next utterance, to tell whether that reaches new columns.
     private turning?: TurningPosition;
-    private followedHref?: string;
     // The spoken utterance was followed onto other columns, so "page" pauses at its end.
     private turnedInUtterance = false;
-    // A move is under way, so layout reports until its acknowledgement show it, not the reader's.
-    private following?: ReturnType<typeof setTimeout>;
-    // The reader moved away from the spoken text, which isn't followed until back in view.
-    private _detached = false;
-    private navigationLocked = false;
     private readonly keepAwake: boolean;
     private readonly readFromPointerRules: ReadFromPointerRule[];
     private wakeLockWanted = false;
     private wakeLock?: Promise<WakeLockSentinel | undefined>;
-    // The resource the spoken text was last shown in, to tell when the reader moves to another.
-    private shownHref?: string;
-    // The utterance pieces whose layout the navigator reports, and the latest report.
+    // The utterance pieces whose layout the navigator reports.
     private watchedPieces = new Map<LocatorOptions, number>();
-    private unwatchLayout?: () => void;
-    private lines: (TextLineStarts | null)[] = [];
-    private viewport?: TextLayout["viewport"];
     // Voices without word boundaries turn the page when the spoken text is timed to reach the next one.
     private readonly progress = new SpeechProgress();
     private breakTimer?: ReturnType<typeof setTimeout>;
@@ -200,6 +181,18 @@ export class ReadAloudNavigator {
         this.pool = new GuidedNavigationPool(navigator.publication, configuration.provider ?? new PublicationGuidedNavigationProvider(navigator.publication));
         this.units = new ReadingUnits(navigator);
         this.highlights = new ReadingHighlights(navigator, { utterance: "readaloud-utterance", word: "readaloud-word" });
+        this.follower = new ReadingFollower(navigator, {
+            detachable: () => this.detachable,
+            keepCentered: () => this._settings.keepCentered,
+            layout: () => this.layout(),
+            // A fixed-layout page doesn't scroll, and going to one of the displayed spread can display another.
+            holds: href => this.units.displays(href) || !!this.awaitedHref,
+            turning: () => !!this.turning,
+            readPoint: () => this.spokenPoint(),
+            centerPoint: () => this.centerPoint(),
+            pointLocator: point => this.pointLocator(point),
+            detachedChanged: detached => this.listeners.detachedChanged?.(detached),
+        });
         this._preferences = new ReadAloudPreferences(configuration.preferences);
         this._defaults = new ReadAloudDefaults(configuration.defaults);
         const contentLanguages = this.contentLanguages();
@@ -237,7 +230,7 @@ export class ReadAloudNavigator {
 
     /** Whether the reader moved away from the spoken text, which isn't followed until `reattach()` or the reader is back on it. */
     get detached(): boolean {
-        return this._detached;
+        return this.follower.detached;
     }
 
     get state(): ReadAloudState {
@@ -259,13 +252,13 @@ export class ReadAloudNavigator {
         }
         if (!from && this.turning) return;
         // A reader looking elsewhere in a fixed layout is taken back to the spread being read.
-        const backToSpread = this._detached && this.layout() === Layout.fixed;
+        const backToSpread = this.follower.detached && this.layout() === Layout.fixed;
         if (!from && this.pausedBefore) {
             if (backToSpread) {
                 const paused = this.pausedBefore;
                 const utterance = this.speech.getContentQueue()[paused.index];
                 const href = (utterance && this.hrefsOf(utterance)[0]) || paused.unit.links[0].href;
-                this.attach();
+                this.follower.attach();
                 await this.resumeInSpread(paused, href);
             } else await this.resumePaused(this.pausedBefore);
             return;
@@ -277,7 +270,7 @@ export class ReadAloudNavigator {
             return;
         }
         if (!from && state === "playing") return;
-        this.attach();
+        this.follower.attach();
         await this.start(from ?? this.navigator.currentLocator, !from && this._settings.startInViewport);
     }
 
@@ -303,13 +296,13 @@ export class ReadAloudNavigator {
         const unit = this.unit;
         const index = unit ? await this.pointedIndex(event, this.speech.getContentQueue(), rules, currentLocator) : -1;
         if (unit && index >= 0) {
-            this.attach();
+            this.follower.attach();
             return this.loadUnit(() => unit, () => index);
         }
         const href = this.navigator.currentLocator.href.split("#")[0];
         // Content of the loaded unit that no utterance covers isn't read aloud.
         if (unit?.links.some(link => link.href.split("#")[0] === href)) return false;
-        this.attach();
+        this.follower.attach();
         return this.loadUnit(() => this.units.around(href), async queue => {
             const index = await this.pointedIndex(event, queue, rules);
             return index >= 0 ? index : this.startIndex(queue, this.navigator.currentLocator);
@@ -330,7 +323,7 @@ export class ReadAloudNavigator {
         this.loadToken++;
         this.settleReady?.();
         this.settleLayout?.(false);
-        this.attach();
+        this.follower.attach();
         this.pausedBefore = undefined;
         this.awaitedHref = undefined;
         this.turning = undefined;
@@ -345,7 +338,7 @@ export class ReadAloudNavigator {
      */
     async next(): Promise<boolean> {
         const resumes = this.resumesOnMove();
-        this.attach();
+        this.follower.attach();
         this.awaitedHref = undefined;
         if (this.turning) this.pauseTurning();
         if (this.pausedBefore) {
@@ -367,7 +360,7 @@ export class ReadAloudNavigator {
      */
     async previous(): Promise<boolean> {
         const resumes = this.resumesOnMove();
-        this.attach();
+        this.follower.attach();
         this.awaitedHref = undefined;
         if (this.turning) this.pauseTurning();
         if (this.pausedBefore) {
@@ -393,14 +386,14 @@ export class ReadAloudNavigator {
         const queue = this.speech.getContentQueue();
         const utterance = this.pausedBefore?.current ? queue[this.pausedBefore.index] : this.speech.getCurrentContent();
         if (state === "idle" || state === "loading" || !utterance) return false;
-        this.attach();
+        this.follower.attach();
         // Turning to the awaited page from here isn't the reader's, so it doesn't resume.
         this.awaitedHref = undefined;
-        this.followedHref = undefined;
+        this.follower.followedHref = undefined;
         const locators = this.locatorsOf(utterance);
         const href = this.navigator.currentLocator.href.split("#")[0];
         // The layout last reported is the spoken resource's, not the one the reader moved to.
-        if (locators[0] && this.layout() !== Layout.fixed && locators[0].href !== href) this.follow(locators[0]);
+        if (locators[0] && this.layout() !== Layout.fixed && locators[0].href !== href) this.follower.follow(locators[0]);
         else this.followUtterance(utterance, locators);
         return true;
     }
@@ -452,7 +445,7 @@ export class ReadAloudNavigator {
         const old = this.speech.getContentQueue();
         await this.speech.submitPreferences(ReadAloudNavigator.speechPreferences(this._preferences, this.contentLanguages()[0]));
         this._settings = new ReadAloudSettings(this.speech.settings, this._preferences, this._defaults);
-        if (!this._settings.detachable && this._detached) this.attach();
+        if (!this._settings.detachable && this.follower.detached) this.follower.attach();
         // Speech keeps its place in a rebuilt queue only while playing or paused itself, not while stopped here.
         const held = this.pausedBefore ?? this.turning;
         if (held) {
@@ -477,12 +470,8 @@ export class ReadAloudNavigator {
         this.unsubscribers.forEach(unsubscribe => unsubscribe());
         this.unsubscribers.length = 0;
         this.clearBreak();
-        clearTimeout(this.following);
-        this.following = undefined;
-        this.unwatchLayout?.();
-        this.unwatchLayout = undefined;
+        this.follower.destroy();
         this.clearHighlights();
-        this.lockNavigation(false);
         this.holdWakeLock(false);
         await this.speech.destroy();
     }
@@ -538,10 +527,10 @@ export class ReadAloudNavigator {
             this.decorate();
             const word = this.wordPoint(locate);
             const short = ReadingHighlights.withShortContext(locator);
-            if (word && this.isHidden(word)) {
+            if (word && this.follower.isHidden(word)) {
                 const center = this.centerPoint();
                 const target = center ? this.pointLocator(center) : short;
-                if (target && this.follow(target)) this.turnedInUtterance = true;
+                if (target && this.follower.follow(target)) this.turnedInUtterance = true;
             }
             this.listeners.wordChanged?.(short, event.detail.word ?? "");
         });
@@ -564,7 +553,7 @@ export class ReadAloudNavigator {
                 const link = this.units.linkAfter(unit);
                 if (!link) {
                     this.clearHighlights();
-                    this.attach();
+                    this.follower.attach();
                 } else if (this.awaitsTurn(link.href)) void this.awaitTurn(unit);
                 else void this.loadUnit(() => this.unitAfter(unit), () => 0, this.pausesBeforeUnit(link.href), performance.now());
                 return;
@@ -730,7 +719,7 @@ export class ReadAloudNavigator {
                     return this.loadUnit(() => this.unitAfter(unit), () => 0, this.loadPaused, this.loadSince);
                 }
                 this.clearHighlights();
-                this.attach();
+                this.follower.attach();
                 return false;
             }
             await ready;
@@ -794,16 +783,16 @@ export class ReadAloudNavigator {
         const laidOut = this.untilLaidOut();
         this.watchLayout(queue);
         // Nothing watched reports no layout.
-        if (!this.unwatchLayout) this.settleLayout?.(false);
-        const viewport = await laidOut && this.visibleViewport();
+        if (!this.follower.watching) this.settleLayout?.(false);
+        const viewport = await laidOut && this.follower.visibleViewport();
         if (!viewport) return this.startIndex(queue, from);
         let above = -1;
         for (let i = 0; i < queue.length; i++) {
             const start = this.utteranceStart(queue[i]);
             if (!start) continue;
-            const hidden = this.isHidden(start);
+            const hidden = this.follower.isHidden(start);
             if (hidden === false) return i;
-            if (hidden && this.lineStart(start)! < viewport.pos) above = i;
+            if (hidden && this.follower.lineStart(start)! < viewport.pos) above = i;
         }
         return above >= 0 ? above : this.startIndex(queue, from);
     }
@@ -863,7 +852,7 @@ export class ReadAloudNavigator {
         const next = this.speech.getContentQueue()[index];
         const locator = this.piecesOf(next).map(piece => this.locatorFor(piece)).find(locator => locator !== undefined);
         // A hidden document doesn't turn pages until shown again, nor does a reader looking elsewhere.
-        if (!locator || document.hidden || this.isDetached()) return;
+        if (!locator || document.hidden || this.follower.isDetached()) return;
         const turning = { unit: this.unit!, index };
         this.turning = turning;
         const stopped = performance.now();
@@ -887,7 +876,7 @@ export class ReadAloudNavigator {
         };
         // Expired comms callbacks are dropped, never called.
         const timeout = setTimeout(() => settle(false), GO_TIMEOUT);
-        this.followedHref = locator.href;
+        this.follower.followedHref = locator.href;
         this.navigator.go(locator, false, ok => {
             const after = this.navigator.viewport?.progressions.get(locator.href);
             settle(ok && after !== undefined && (after.start !== start || after.end !== end));
@@ -911,7 +900,7 @@ export class ReadAloudNavigator {
     private viewportChanged(displayed: string[]) {
         const previous = this.displayed;
         this.displayed = displayed;
-        const wasDetached = this._detached;
+        const wasDetached = this.follower.detached;
         const awaited = this.awaitedHref;
         const readingOrder = this.navigator.publication.readingOrder;
         const indices = displayed.map(href => readingOrder.findIndexWithHref(href));
@@ -931,7 +920,7 @@ export class ReadAloudNavigator {
         const unit = this.unit;
         this.awaitedHref = undefined;
         // Turning on to the awaited page isn't moving away, though the text last spoken is on the page before.
-        this.attach();
+        this.follower.attach();
         // The awaited page was loaded on its own, so the spread it's displayed in is loaded to resume from the paused utterance.
         if (paused && unit && displayed.some(href => !unit.links.some(link => link.href === href))) {
             void this.resumeInSpread(paused, awaited, turned);
@@ -960,22 +949,13 @@ export class ReadAloudNavigator {
     // Tells from a viewport change, not made here, whether the reader moved away from the spoken text or back to it.
     private userMoved(previous: string[], displayed: string[]) {
         const loading = this.loading && this.loadToken !== this.waitToken;
-        if (!this.detachable || loading || this.turning || this.following !== undefined || this.units.moving) return;
-        if (this.layout() !== Layout.fixed) {
-            this.isDetached();
-            return;
-        }
-        const readingOrder = this.navigator.publication.readingOrder;
-        const spoken = this.utteranceLocators.map(locator => readingOrder.findWithHref(locator.href.split("#")[0])?.href);
-        if (spoken.length === 0) return;
-        if (spoken.some(href => href && displayed.includes(href))) this.setDetached(false);
-        // Unless scrolled, pages still displayed after the change were resized, not turned away from.
-        else if (this.navigator.layout === Layout.scrolled || !previous.some(href => displayed.includes(href))) this.setDetached(true);
+        if (!this.detachable || loading || this.turning || this.follower.isFollowing || this.units.moving) return;
+        this.follower.moved(previous, displayed, this.utteranceLocators);
     }
 
     // A reader looking elsewhere isn't moved to find the next spread, so its next page is read on its own.
     private unitAfter(unit: ReadingUnit): ReadingUnit | undefined {
-        return this._detached && this.layout() === Layout.fixed ? this.units.pageAfter(unit) : this.units.after(unit);
+        return this.follower.detached && this.layout() === Layout.fixed ? this.units.pageAfter(unit) : this.units.after(unit);
     }
 
     private resumesOnMove(): boolean {
@@ -1007,7 +987,7 @@ export class ReadAloudNavigator {
         const start = this.hrefsOf(next)[0];
         if (!start) return false;
         // Detached, the viewport is where the reader moved to, and the loaded unit is the spread being read.
-        const displayed = this._detached && this.layout() === Layout.fixed
+        const displayed = this.follower.detached && this.layout() === Layout.fixed
             ? this.unit?.links.map(link => link.href) ?? []
             : this.navigator.viewport?.readingOrder ?? [];
         if (this._settings.autoPause === ReadAloudAutoPause.spread && displayed.length > 0) {
@@ -1036,7 +1016,7 @@ export class ReadAloudNavigator {
         this.decorate();
         // Reading on reaches the page the reader turned to.
         const reached = locators.length > 0 ? locators : [this.pageLocator()];
-        if (this.layout() === Layout.fixed && reached.some(locator => locator && this.displayed.includes(locator.href))) this.setDetached(false);
+        if (this.layout() === Layout.fixed && reached.some(locator => locator && this.displayed.includes(locator.href))) this.follower.setDetached(false);
         const page = this.followUtterance(utterance, locators);
         if (page) locators.push(page);
         this.listeners.utteranceChanged?.({ text: utterance.plain ?? "", locators });
@@ -1054,15 +1034,15 @@ export class ReadAloudNavigator {
     private followUtterance(utterance: ReadiumSpeechUtterance, locators: Locator[]): Locator | undefined {
         const center = this.centerPoint(utterance);
         if (center) {
-            const locator = this.isOffCenter(center) ? this.pointLocator(center) : undefined;
-            if (locator) this.follow(locator);
+            const locator = this.follower.isOffCenter(center) ? this.pointLocator(center) : undefined;
+            if (locator) this.follower.follow(locator);
         } else if (locators.length > 0) {
             const start = this.utteranceStart(utterance);
-            if (!start || this.isHidden(start) !== false) this.follow(locators[0]);
+            if (!start || this.follower.isHidden(start) !== false) this.follower.follow(locators[0]);
         } else {
             // Following a whole page again would reset its scroll position.
             const page = this.pageLocator();
-            if (page && page.href !== this.followedHref) this.follow(page);
+            if (page && page.href !== this.follower.followedHref) this.follower.follow(page);
             return page;
         }
         return undefined;
@@ -1086,162 +1066,46 @@ export class ReadAloudNavigator {
         this.utteranceLocators = [];
         this.wordLocator = undefined;
         this.decorate();
-        this.followedHref = undefined;
-    }
-
-    // Whether the navigator is moved to `locator`.
-    private follow(locator: Locator): boolean {
-        // A fixed-layout page doesn't scroll, and going to one of the displayed spread can display another.
-        if (this.units.displays(locator.href) || this.following !== undefined || this.awaitedHref || this.isDetached()) return false;
-        this.followedHref = locator.href;
-        const done = () => {
-            if (this.following !== timeout) return;
-            clearTimeout(timeout);
-            this.following = undefined;
-        };
-        // Expired comms callbacks are dropped, never called.
-        const timeout = setTimeout(done, GO_TIMEOUT);
-        this.following = timeout;
-        this.navigator.go(locator, false, ok => {
-            if (ok && this.following === timeout) this.shownHref = locator.href.split("#")[0];
-            done();
-        });
-        return true;
-    }
-
-    private setDetached(detached: boolean) {
-        if (this._detached === detached) return;
-        this._detached = detached;
-        this.listeners.detachedChanged?.(detached);
-    }
-
-    private attach() {
-        this.setDetached(false);
-        this.shownHref = undefined;
-    }
-
-    // Layout reports stop once the reader moves to another resource, so that is told from the navigator.
-    private isDetached(): boolean {
-        const href = this.navigator.currentLocator.href.split("#")[0];
-        if (this.detachable && this.shownHref && this.shownHref !== href && this.layout() !== Layout.fixed) this.setDetached(true);
-        return this._detached;
+        this.follower.followedHref = undefined;
     }
 
     // Watches where the pieces of `queue` are laid out, when the navigator reports it.
     private watchLayout(queue: ReadiumSpeechUtterance[]) {
-        this.unwatchLayout?.();
-        this.unwatchLayout = undefined;
         this.watchedPieces.clear();
         this.watchedQueue = queue;
-        this.lines = [];
-        this.viewport = undefined;
-        if (!this.navigator.watchTextLayout || this.layout() === Layout.fixed) return;
         const locators: Locator[] = [];
-        for (const piece of queue.flatMap(utterance => this.piecesOf(utterance))) {
-            const locator = this.locatorFor(piece);
-            if (!locator || this.watchedPieces.has(piece)) continue;
-            this.watchedPieces.set(piece, locators.length);
-            locators.push(locator);
+        if (this.navigator.watchTextLayout && this.layout() !== Layout.fixed) {
+            for (const piece of queue.flatMap(utterance => this.piecesOf(utterance))) {
+                const locator = this.locatorFor(piece);
+                if (!locator || this.watchedPieces.has(piece)) continue;
+                this.watchedPieces.set(piece, locators.length);
+                locators.push(locator);
+            }
         }
-        if (locators.length === 0) return;
-        this.unwatchLayout = this.navigator.watchTextLayout(locators, layout => this.laidOut(layout));
+        this.follower.watch(locators, layout => this.laidOut(layout));
     }
 
     private laidOut(layout: TextLayout) {
-        this.shownHref = this.navigator.currentLocator.href.split("#")[0];
-        this.viewport = layout.viewport;
-        if (layout.pieces) this.lines = layout.pieces;
         // Nothing is spoken yet while a session waits for the layout it starts from.
         if (this.settleLayout) {
             if (layout.pieces) this.settleLayout(true);
             return;
         }
-        const spoken = this.spokenPoint();
-        const hidden = spoken && this.isHidden(spoken);
-        if (hidden === false) this.setDetached(false);
-        const center = this.centerPoint();
-        const target = center ? (this.isOffCenter(center) ? center : undefined) : (hidden ? spoken : undefined);
-        if (target && layout.pieces) {
-            // Laid out again, so the spoken text may have moved from where it's followed.
-            const locator = this.pointLocator(target);
-            if (locator) this.follow(locator);
-        } else if (hidden && this.detachable && this.following === undefined && !this.turning) {
-            // Only scrolling reports the viewport alone, and this one isn't a move made here.
-            this.setDetached(true);
-        }
+        this.follower.realign(layout);
         if (this.breakTimer !== undefined || this.progress.speaking) this.armBreak();
     }
 
-    // Whether `point` is out of view, or undefined when its layout isn't known.
-    private isHidden(point: SpokenPoint): boolean | undefined {
-        const start = this.lineStart(point);
-        const viewport = this.visibleViewport();
-        if (start === undefined || !viewport) return undefined;
-        const { pos, size } = viewport;
-        return start < pos - LAYOUT_TOLERANCE || start >= pos + size - LAYOUT_TOLERANCE;
-    }
-
     // The middle line of the utterance when kept centered, unless its layout is unknown or centering it leaves a line out of view.
-    private centerPoint(utterance = this.speech.getCurrentContent()): SpokenPoint | undefined {
-        const viewport = this.visibleViewport();
-        if (!utterance || !viewport || this.middle() === undefined) return undefined;
-        const lines = this.piecesOf(utterance).flatMap(piece => {
-            const index = this.watchedPieces.get(piece);
-            const layout = index === undefined ? null : this.lines[index];
-            return layout ? layout.starts.map((start, i) => ({ start, point: { piece: index!, offset: layout.offsets[i] } })) : [];
-        });
-        if (lines.length === 0) return undefined;
-        const top = lines[0].start;
-        const bottom = lines[lines.length - 1].start;
-        const middle = (top + bottom) / 2;
-        const line = lines.reduce((a, b) => Math.abs(b.start - middle) < Math.abs(a.start - middle) ? b : a);
-        // Going to the line scrolls its start to the middle of the frame.
-        const pos = viewport.pos + line.start - this.viewport!.pos - this.viewport!.size / 2;
-        if (top < pos - LAYOUT_TOLERANCE || bottom >= pos + viewport.size - LAYOUT_TOLERANCE) return undefined;
-        return line.point;
-    }
-
-    // Whether the line at `point` is out of view, or off the middle while the frame can still scroll toward it.
-    private isOffCenter(point: SpokenPoint): boolean | undefined {
-        const hidden = this.isHidden(point);
-        const middle = this.middle();
-        if (hidden !== false || middle === undefined) return hidden;
-        const start = this.lineStart(point)!;
-        // Text off the middle is only centered while the frame can still scroll toward it.
-        return (start >= middle && !this.scrolledToEnd()) || (start < middle - 2 * LAYOUT_TOLERANCE && this.viewport!.pos > LAYOUT_TOLERANCE);
-    }
-
-    private scrolledToEnd(): boolean {
-        const href = this.navigator.currentLocator.href.split("#")[0];
-        return (this.navigator.viewport?.progressions.get(href)?.end ?? 0) >= 1;
-    }
-
-    // The line going to text centers when scrolled, where the utterance is kept when centered.
-    private middle(): number | undefined {
-        if (!this.viewport || !this._settings.keepCentered || this.layout() !== Layout.scrolled) return undefined;
-        return this.viewport.pos + this.viewport.size / 2 + LAYOUT_TOLERANCE;
-    }
-
-    // Scroll padding keeps room for the UI overlaying the top and bottom of the content.
-    private visibleViewport(): TextLayout["viewport"] | undefined {
-        if (!this.viewport || this.layout() !== Layout.scrolled) return this.viewport;
-        const settings = this.navigator.settings;
-        if (!settings || !("scrollPaddingTop" in settings)) return this.viewport;
-        const top = settings.scrollPaddingTop ?? 0;
-        const bottom = settings.scrollPaddingBottom ?? 0;
-        return { pos: this.viewport.pos + top, size: Math.max(0, this.viewport.size - top - bottom) };
-    }
-
-    private lineStart(point: SpokenPoint): number | undefined {
-        const lines = this.lines[point.piece];
-        if (!lines || lines.offsets.length === 0) return undefined;
-        let i = 0;
-        while (i + 1 < lines.offsets.length && lines.offsets[i + 1] <= point.offset) i++;
-        return lines.starts[i];
+    private centerPoint(utterance = this.speech.getCurrentContent()): ReadingPoint | undefined {
+        if (!utterance) return undefined;
+        const pieces = this.piecesOf(utterance)
+            .map(piece => this.watchedPieces.get(piece))
+            .filter((index): index is number => index !== undefined);
+        return this.follower.centerPoint(pieces);
     }
 
     // The spoken word, or the timed position for voices without word boundaries, or the start of the utterance.
-    private spokenPoint(): SpokenPoint | undefined {
+    private spokenPoint(): ReadingPoint | undefined {
         const utterance = this.speech.getCurrentContent();
         if (!utterance) return undefined;
         if (this.wordLocator?.text && this.sendsBoundaries()) {
@@ -1255,13 +1119,13 @@ export class ReadAloudNavigator {
         return this.utteranceStart(utterance);
     }
 
-    private utteranceStart(utterance: ReadiumSpeechUtterance): SpokenPoint | undefined {
+    private utteranceStart(utterance: ReadiumSpeechUtterance): ReadingPoint | undefined {
         const index = this.watchedPieces.get(this.piecesOf(utterance)[0]);
         return index === undefined ? undefined : { piece: index, offset: 0 };
     }
 
     // A word comes as its offset's locate, quoted with the offset's `before` and the text up to it, and the text after it and the offset's `after`.
-    private wordPoint(locate: LocatorOptions): SpokenPoint | undefined {
+    private wordPoint(locate: LocatorOptions): ReadingPoint | undefined {
         const utterance = this.speech.getCurrentContent();
         const text = locate.text;
         if (!utterance || !text) return undefined;
@@ -1274,13 +1138,13 @@ export class ReadAloudNavigator {
         const index = piece && this.watchedPieces.get(piece);
         if (index === undefined) return undefined;
         // Speech trims a whole element's text, where the document's may start with whitespace.
-        const lead = piece!.text?.highlight ? 0 : Number(/^\s/.test(this.lines[index]?.text ?? ""));
+        const lead = piece!.text?.highlight ? 0 : Number(/^\s/.test(this.follower.linesOf(index)?.text ?? ""));
         // In a whole element, the word's quote counts from its run (e.g. after an abbreviation), found in the document's text nearest
         // where `offsets` starts it, as that leaves out text of other nodes, like a footnote reference.
         const run = piece!.text?.highlight ? undefined : utterance.offsets?.find(offset => offset.locate.cssSelector === locate.cssSelector && holds(offset.locate.text));
         let start = lead;
         if (run) {
-            const line = ReadAloudNavigator.collapsed(this.lines[index]?.text ?? "");
+            const line = ReadAloudNavigator.collapsed(this.follower.linesOf(index)?.text ?? "");
             const quote = ReadAloudNavigator.collapsed(run.locate.text!.highlight!);
             let found = -1;
             for (let i = line.indexOf(quote); i >= 0; i = line.indexOf(quote, i + 1)) {
@@ -1294,11 +1158,11 @@ export class ReadAloudNavigator {
 
     // A piece's text, taken from the document when the piece is a whole element given without it.
     private pieceText(piece: LocatorOptions, index: number | undefined): string | undefined {
-        return piece.text?.highlight ?? (index === undefined ? undefined : this.lines[index]?.text);
+        return piece.text?.highlight ?? (index === undefined ? undefined : this.follower.linesOf(index)?.text);
     }
 
     // The point `chars` characters into `utterance`.
-    private pointAt(utterance: ReadiumSpeechUtterance, chars: number): SpokenPoint | undefined {
+    private pointAt(utterance: ReadiumSpeechUtterance, chars: number): ReadingPoint | undefined {
         let rest = chars;
         for (const piece of this.piecesOf(utterance)) {
             const index = this.watchedPieces.get(piece);
@@ -1310,11 +1174,11 @@ export class ReadAloudNavigator {
     }
 
     // A locator for the character at `point`, which going to shows the line or column it starts.
-    private pointLocator(point: SpokenPoint): Locator | undefined {
+    private pointLocator(point: ReadingPoint): Locator | undefined {
         const piece = [...this.watchedPieces].find(([, index]) => index === point.piece)?.[0];
         const highlight = piece && this.pieceText(piece, point.piece);
         if (!piece || !highlight) return undefined;
-        const at = ReadAloudNavigator.rawOffset(highlight, point.offset);
+        const at = ReadingFollower.rawOffset(highlight, point.offset);
         const locator = this.locatorFor({
             ...piece,
             domRange: undefined,
@@ -1327,13 +1191,13 @@ export class ReadAloudNavigator {
     private armBreak() {
         this.clearBreak();
         const utterance = this.speech.getCurrentContent();
-        const viewport = this.visibleViewport();
-        if (!utterance || this._detached || this.sendsBoundaries() || !this.progress.speaking || !viewport || this.centerPoint(utterance)) return;
+        const viewport = this.follower.visibleViewport();
+        if (!utterance || this.follower.detached || this.sendsBoundaries() || !this.progress.speaking || !viewport || this.centerPoint(utterance)) return;
         const end = viewport.pos + viewport.size - LAYOUT_TOLERANCE;
         let before = 0;
         for (const piece of this.piecesOf(utterance)) {
             const index = this.watchedPieces.get(piece);
-            const lines = index === undefined ? null : this.lines[index];
+            const lines = index === undefined ? null : this.follower.linesOf(index);
             const ahead = lines?.starts.findIndex(start => start >= end) ?? -1;
             if (index !== undefined && lines && ahead >= 0) {
                 const point = { piece: index, offset: lines.offsets[ahead] };
@@ -1341,7 +1205,7 @@ export class ReadAloudNavigator {
                 this.breakTimer = setTimeout(() => {
                     this.breakTimer = undefined;
                     const locator = this.pointLocator(point);
-                    if (locator && this.follow(locator)) this.turnedInUtterance = true;
+                    if (locator && this.follower.follow(locator)) this.turnedInUtterance = true;
                 }, Math.max(0, delay * 1000));
                 return;
             }
@@ -1373,17 +1237,6 @@ export class ReadAloudNavigator {
     // The frame counts offsets with each run of whitespace as one character.
     private static collapsed(text: string): string {
         return text.replace(/\s+/g, " ");
-    }
-
-    // The offset in `text` of the character `collapsed` characters in, once whitespace runs are collapsed.
-    private static rawOffset(text: string, collapsed: number): number {
-        let count = 0;
-        for (let i = 0; i < text.length; i++) {
-            if (/\s/.test(text[i]) && i > 0 && /\s/.test(text[i - 1])) continue;
-            if (count === collapsed) return i;
-            count++;
-        }
-        return text.length;
     }
 
     private locatorFor(locate: LocatorOptions): Locator | undefined {
@@ -1434,12 +1287,6 @@ export class ReadAloudNavigator {
         this.notifyState();
     }
 
-    private lockNavigation(locked: boolean) {
-        if (locked === this.navigationLocked) return;
-        this.navigationLocked = locked;
-        this.navigator.lockNavigation?.(locked);
-    }
-
     // Unsupported or denied (e.g. insecure context, battery saver) leaves the screen as it is.
     private holdWakeLock(held: boolean) {
         if (!this.keepAwake || held === this.wakeLockWanted) return;
@@ -1471,7 +1318,7 @@ export class ReadAloudNavigator {
         if (state === "playing" || state === "idle") this.pausedByUser = false;
         // Not speech's own "loading", from which it settles paused without an event.
         // Navigation stays locked through paused loads, as they move the reader once ready.
-        this.lockNavigation(!this.detachable && (this.loading || state === "playing"));
+        this.follower.lockNavigation(!this.detachable && (this.loading || state === "playing"));
         this.holdWakeLock(this.loading ? !this.loadPaused : state === "playing");
         if (state === this.lastState) return;
         this.lastState = state;
