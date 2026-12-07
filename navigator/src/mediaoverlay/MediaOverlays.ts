@@ -1,4 +1,4 @@
-import { GuidedNavigationDocument, GuidedNavigationObject, Link, Locator, Publication, getCssSelector } from "@readium/shared";
+import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, Links, Locator, LocatorLocations, Manifest, Metadata, Profile, Publication, getCssSelector } from "@readium/shared";
 import { decodeTextref } from "@readium/guided-navigation";
 import { createLocator } from "@readium/speech";
 
@@ -165,5 +165,50 @@ export class MediaOverlays {
         }
         const { text, locations } = createLocator(ref, { location: { href: link.href } } as Window);
         return new Locator({ href: link.href, type: link.type ?? "text/html", text, locations });
+    }
+
+    /**
+     * An audiobook of the audio files, with the table of contents pointing to them,
+     * e.g. to play the publication as audio with an `AudioNavigator`.
+     */
+    audioPublication(): Publication {
+        const source = this.publication;
+        const metadata = Metadata.deserialize({ ...source.metadata.serialize(), conformsTo: [Profile.AUDIOBOOK] })!;
+        const manifest = new Manifest({
+            metadata,
+            links: source.manifest.links,
+            readingOrder: new Links([...this.audioFiles]),
+            resources: source.resources,
+            toc: source.toc ? new Links(this.audioLinks(source.toc.items)) : undefined,
+        });
+        const fetcher: Fetcher = { links: () => [], get: link => source.get(link), close: () => {} };
+        return new Publication({ manifest, fetcher });
+    }
+
+    // An entry pointing to text without audio is left out, its children taking its place.
+    private audioLinks(links: Link[]): Link[] {
+        return links.flatMap(link => {
+            const children = link.children ? this.audioLinks(link.children.items) : [];
+            const [href] = link.href.split("#");
+            const cssSelector = decodeTextref({ textref: link.href })?.cssSelector;
+            const index = this.clipFor(new Locator({
+                href,
+                type: "text/html",
+                locations: new LocatorLocations({ otherLocations: cssSelector ? new Map([["cssSelector", cssSelector]]) : undefined }),
+            }));
+            if (index === undefined) return children;
+            const audio = this.audioFile(this.clips[index].audio);
+            return [new Link({
+                href: `${audio.href}#t=${this.startOf(index)}`,
+                type: audio.type,
+                title: link.title,
+                children: children.length > 0 ? new Links(children) : undefined,
+            })];
+        });
+    }
+
+    /** The link of the audio file at `href`. */
+    audioFile(href: string): Link {
+        return this.audioFiles.find(link => link.href === href)!;
     }
 }

@@ -9,3 +9,4 @@ export * from './preferences/index.ts';
 export * from './css/index.ts';
 export * from './injection/index.ts';
 export * from './readaloud/index.ts';
+export * from './mediaoverlay/index.ts';
