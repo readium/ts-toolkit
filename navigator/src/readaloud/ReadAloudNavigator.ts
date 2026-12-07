@@ -1,4 +1,4 @@
-import { Layout, Locator, LocatorText, Profile, getCssSelector } from "@readium/shared";
+import { Layout, Locator, Profile, getCssSelector } from "@readium/shared";
 import { FrameClickEvent, PointedPieceRule, TextLayout, TextLineStarts } from "@readium/navigator-html-injectables";
 import {
     ContextualizationOverrides,
@@ -22,7 +22,7 @@ import {
     WebSpeechVoiceManager,
 } from "@readium/speech";
 import { Navigator, VisualNavigatorViewport } from "../Navigator.ts";
-import { Decoration, DecorableNavigator } from "../decorations/index.ts";
+import { DecorableNavigator } from "../decorations/index.ts";
 import type { EpubSettings } from "../epub/preferences/index.ts";
 import type { WebPubSettings } from "../webpub/preferences/index.ts";
 import type { DivinaSettings } from "../divina/preferences/index.ts";
@@ -30,11 +30,11 @@ import { GuidedNavigationProvider, PublicationGuidedNavigationProvider } from ".
 import { GO_TIMEOUT, GuidedNavigationPool, ReadingUnit, ReadingUnits } from "./ReadingUnit.ts";
 import { SpeechProgress } from "./SpeechProgress.ts";
 import { ReadFromPointerRule, defaultReadFromPointerRules } from "./ReadFromPointerRules.ts";
+import { ReadingHighlights } from "./ReadingHighlights.ts";
 import {
     IReadAloudDefaults,
     IReadAloudPreferences,
     ReadAloudAutoPause,
-    ReadAloudDecorationStyle,
     ReadAloudDefaults,
     ReadAloudPreferences,
     ReadAloudPreferencesEditor,
@@ -109,9 +109,6 @@ interface SpokenPoint {
     offset: number;
 }
 
-const UTTERANCE_GROUP = "readaloud-utterance";
-const WORD_GROUP = "readaloud-word";
-const WORD_CONTEXT_LENGTH = 32;
 // Subpixel scrolling and rounding of the reported line starts.
 const LAYOUT_TOLERANCE = 1;
 
@@ -125,6 +122,7 @@ export class ReadAloudNavigator {
     private readonly ownsEngine: boolean;
     private readonly pool: GuidedNavigationPool;
     private readonly units: ReadingUnits;
+    private readonly highlights: ReadingHighlights;
     private readonly unsubscribers: (() => void)[] = [];
     private readonly _defaults: ReadAloudDefaults;
     private _preferences: ReadAloudPreferences;
@@ -201,6 +199,7 @@ export class ReadAloudNavigator {
         this.readFromPointerRules = configuration.readFromPointerRules ?? defaultReadFromPointerRules;
         this.pool = new GuidedNavigationPool(navigator.publication, configuration.provider ?? new PublicationGuidedNavigationProvider(navigator.publication));
         this.units = new ReadingUnits(navigator);
+        this.highlights = new ReadingHighlights(navigator, { utterance: "readaloud-utterance", word: "readaloud-word" });
         this._preferences = new ReadAloudPreferences(configuration.preferences);
         this._defaults = new ReadAloudDefaults(configuration.defaults);
         const contentLanguages = this.contentLanguages();
@@ -538,7 +537,7 @@ export class ReadAloudNavigator {
             this.wordHidden = false;
             this.decorate();
             const word = this.wordPoint(locate);
-            const short = ReadAloudNavigator.withShortContext(locator);
+            const short = ReadingHighlights.withShortContext(locator);
             if (word && this.isHidden(word)) {
                 const center = this.centerPoint();
                 const target = center ? this.pointLocator(center) : short;
@@ -1076,33 +1075,11 @@ export class ReadAloudNavigator {
     }
 
     private decorate() {
-        this.applyDecorations(UTTERANCE_GROUP, this.utteranceLocators, this._settings.utteranceStyle);
-        this.applyDecorations(WORD_GROUP, this.wordLocator && !this.wordHidden ? [ReadAloudNavigator.withShortContext(this.wordLocator)] : [], this._settings.wordStyle);
-    }
-
-    // A word's context can run over its whole element, and anchoring scores every match of the word against it.
-    // Cut to the 32 characters the injectables' vendored text quote anchoring gives its own quotes.
-    private static withShortContext(locator: Locator): Locator {
-        const text = locator.text;
-        if (!text) return locator;
-        return new Locator({
-            href: locator.href,
-            type: locator.type,
-            title: locator.title,
-            locations: locator.locations,
-            text: new LocatorText({
-                before: text.before?.slice(-WORD_CONTEXT_LENGTH),
-                highlight: text.highlight,
-                after: text.after?.slice(0, WORD_CONTEXT_LENGTH),
-            }),
-        });
-    }
-
-    private applyDecorations(group: string, locators: Locator[], style: ReadAloudDecorationStyle) {
-        const decorations: Decoration[] = style
-            ? locators.map((locator, i) => ({ id: `${group}-${i}`, locator, style }))
-            : [];
-        this.navigator.applyDecorations?.(decorations, group);
+        this.highlights.apply(
+            this.utteranceLocators,
+            this.wordLocator && !this.wordHidden ? ReadingHighlights.withShortContext(this.wordLocator) : undefined,
+            { utterance: this._settings.utteranceStyle, word: this._settings.wordStyle }
+        );
     }
 
     private clearHighlights() {
@@ -1343,7 +1320,7 @@ export class ReadAloudNavigator {
             domRange: undefined,
             text: { before: highlight.slice(0, at), highlight: highlight.slice(at, at + 1), after: highlight.slice(at + 1) },
         });
-        return locator && ReadAloudNavigator.withShortContext(locator);
+        return locator && ReadingHighlights.withShortContext(locator);
     }
 
     // Times the turn to the next line or column to follow, for voices without word boundaries.
