@@ -14,6 +14,8 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - `AudioNavigator` calls the `pause` listener when it was playing and loading the next track fails
 - `AudioNavigator.play()` while a track loads now calls the `play` listener and resumes position updates once the track has loaded
 - `AudioNavigator.stop()` while a track loads keeps it stopped instead of playing once the track has loaded
+- A `trackEnded` listener can stop `AudioNavigator` at the end of a track by calling `pause()` or turning `autoPlay` off: the next track loads without playing, and the `pause` listener is called
+- `play()` and `pause()` during quick successive `go()` calls, or during a `go()` before the first track has loaded, now apply to the newest navigation instead of being undone when an earlier one finishes
 
 ## [2.18.0] – 2026-12-04
 

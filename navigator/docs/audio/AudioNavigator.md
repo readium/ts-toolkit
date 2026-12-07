@@ -120,7 +120,7 @@ navigator.goBackward(false, (success) => {
 The `AudioNavigator` class provides methods for controlling audio playback:
 
 - `play()`: Starts or resumes audio playback. While a track loads, playback starts once it has loaded.
-- `pause()`: Pauses audio playback. While a track loads, after `go()` or when the previous track ended, it also cancels the play that would follow and calls the `pause` listener.
+- `pause()`: Pauses audio playback. While a track loads, after `go()` or when the previous track ended (also from the `trackEnded` listener), it also cancels the play that would follow and calls the `pause` listener.
 - `stop()`: Stops audio playback and resets to the beginning. While a track loads, it cancels the play that would follow, like `pause()`.
 - `seek(time: number)`: Seeks to a specific time in seconds.
 - `jump(seconds: number)`: Jumps forward or backward by the specified number of seconds.
