@@ -24,7 +24,7 @@ export type FollowedNavigator = Navigator & {
     lockNavigation?(locked: boolean): void;
 };
 
-/** What the follower asks of the reader whose text it follows. */
+/** What the follower asks of `ReadAloudNavigator`. */
 export interface ReadingFollowerHost {
     detachable(): boolean;
     keepCentered(): boolean;

@@ -8,7 +8,7 @@ export type TurnedNavigator = Navigator & {
     readonly layout?: Layout;
 };
 
-/** What the turns ask of the reader whose text they follow. */
+/** What the turns ask of `ReadAloudNavigator`. */
 export interface ReadingTurnsHost {
     autoPause(): ReadAloudAutoPause;
     /** Fixed for fixed layouts and Divina, scrolled for navigators without a layout of their own. */
