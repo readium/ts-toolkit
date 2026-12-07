@@ -1,4 +1,6 @@
-import { GuidedNavigationDocument, GuidedNavigationObject, Link, Publication } from "@readium/shared";
+import { GuidedNavigationDocument, GuidedNavigationObject, Link, Locator, Publication, getCssSelector } from "@readium/shared";
+import { decodeTextref } from "@readium/guided-navigation";
+import { createLocator } from "@readium/speech";
 
 const TEXT_RANGE_ROLES = ["textRangeSmall", "textRangeLarge"];
 
@@ -85,6 +87,39 @@ export class MediaOverlays {
         return Math.round(time * 1000) / 1000;
     }
 
+    /** The first clip of `href`, or of the next reading order item with one. */
+    clipFrom(href: string): number | undefined {
+        const items = this.publication.readingOrder.items;
+        const start = this.publication.readingOrder.findIndexWithHref(href);
+        if (start < 0) return undefined;
+        for (let i = start; i < items.length; i++) {
+            const itemHref = items[i].href.split("#")[0];
+            const index = this.clips.findIndex(clip => clip.href === itemHref);
+            if (index >= 0) return index;
+        }
+        return undefined;
+    }
+
+    /**
+     * The clip of `locator`'s text: the first whose text or text range has its CSS selector, else the first in its resource.
+     * A text range is matched by its first clip.
+     */
+    clipFor(locator: Locator): number | undefined {
+        const href = locator.href.split("#")[0];
+        const selector = locator.locations ? getCssSelector(locator.locations) : undefined;
+        let first: number | undefined;
+        let inRange: number | undefined;
+        for (let index = 0; index < this.clips.length; index++) {
+            const clip = this.clips[index];
+            if (clip.href !== href) continue;
+            first ??= index;
+            if (!selector) return first;
+            if (decodeTextref(clip)?.cssSelector === selector) return index;
+            if (inRange === undefined && clip.range && decodeTextref({ textref: clip.range })?.cssSelector === selector) inRange = index;
+        }
+        return inRange ?? first;
+    }
+
     /** Where playing the clip at `index` starts: 0 for the first clip of the audio reading order starting earliest in its audio file, as the audio before it is played. */
     startOf(index: number): number {
         const clip = this.clips[index];
@@ -115,5 +150,20 @@ export class MediaOverlays {
         const ends = this.clips.map((clip, other) => clip.audio === audio ? this.endOf(other) ?? Infinity : -Infinity);
         const latest = Math.max(...ends);
         return latest !== Infinity && ends.lastIndexOf(latest) === index;
+    }
+
+    /** The locator of the clip's text, or of its text range with `range`. */
+    locatorOf(clip: MediaOverlayClip, range = false): Locator | undefined {
+        const textref = range ? clip.range : clip.textref;
+        const link = this.publication.readingOrder.findWithHref(clip.href);
+        const ref = textref ? decodeTextref({ textref }) : undefined;
+        if (!link || !ref) return undefined;
+        // A text fragment only has to be unique in its text range, so it's searched for there.
+        if (!range && ref.text && !ref.cssSelector && !ref.domRange && clip.range) {
+            const rangeSelector = decodeTextref({ textref: clip.range })?.cssSelector;
+            if (rangeSelector) ref.cssSelector = rangeSelector;
+        }
+        const { text, locations } = createLocator(ref, { location: { href: link.href } } as Window);
+        return new Locator({ href: link.href, type: link.type ?? "text/html", text, locations });
     }
 }
