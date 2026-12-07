@@ -1,0 +1,119 @@
+import { GuidedNavigationDocument, GuidedNavigationObject, Link, Publication } from "@readium/shared";
+
+const TEXT_RANGE_ROLES = ["textRangeSmall", "textRangeLarge"];
+
+/** A clip of an audio file, synchronized with text. */
+export interface MediaOverlayClip {
+    /** Href of the audio file. */
+    readonly audio: string;
+    /** Start, in seconds from the beginning of the audio file. */
+    readonly start: number;
+    /** End, in seconds from the beginning of the audio file. Without one, see `MediaOverlays.endOf()`. */
+    readonly end?: number;
+    /** Reading order href of the text. */
+    readonly href: string;
+    /** The text, qualified by `href`. */
+    readonly textref: string;
+    /** The text range the clip is in, e.g. a sentence for a word. */
+    readonly range?: string;
+}
+
+/**
+ * The audio reading order of a publication's media overlays: the clips of each media overlay,
+ * in the order the reading order first reaches it, each in the order of its media overlay.
+ */
+export class MediaOverlays {
+    private constructor(
+        private readonly publication: Publication,
+        /** The audio reading order. A clip can repeat another, go back in its audio file, or be in another audio file than the previous one. */
+        readonly clips: readonly MediaOverlayClip[],
+        /** The audio files, in the order the audio reading order first reaches them. */
+        readonly audioFiles: readonly Link[]
+    ) {}
+
+    /**
+     * Fetches the Guided Navigation documents of the reading order, at most `concurrency` at once.
+     * Resolves to undefined when none has audio.
+     */
+    static async load(publication: Publication, concurrency = 6): Promise<MediaOverlays | undefined> {
+        const items = publication.readingOrder.items;
+        const documents: (GuidedNavigationDocument | undefined)[] = new Array(items.length);
+        let next = 0;
+        const worker = async () => {
+            while (next < items.length) {
+                const index = next++;
+                documents[index] = await publication.guideForLink(items[index]).catch(() => undefined);
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+
+        const clips: MediaOverlayClip[] = [];
+        // A media overlay shared by several resources is read once, where the reading order first reaches it.
+        const read = new Set<GuidedNavigationDocument>();
+        documents.forEach((document, index) => {
+            if (!document || read.has(document)) return;
+            read.add(document);
+            MediaOverlays.collect(document.guided, items[index].href.split("#")[0], undefined, clip => clips.push(clip));
+        });
+        if (clips.length === 0) return undefined;
+
+        const audioFiles = [...new Set(clips.map(clip => clip.audio))]
+            .map(href => publication.linkWithHref(href) ?? new Link({ href }));
+        return new MediaOverlays(publication, clips, audioFiles);
+    }
+
+    // Objects without a text resource of their own are in their parent's, as a resource's own document may leave it out.
+    private static collect(objects: GuidedNavigationObject[], href: string, range: string | undefined, add: (clip: MediaOverlayClip) => void) {
+        for (const object of objects) {
+            const textref = object.textref?.startsWith("#") ? href + object.textref : object.textref;
+            const textHref = textref?.split("#")[0] || href;
+            const clip = object.clip;
+            if (clip && textref) {
+                const start = MediaOverlays.round(clip.start ?? 0);
+                const end = clip.end === undefined ? undefined : MediaOverlays.round(clip.end);
+                if (end === undefined || end > start) add({ audio: clip.audioResource, start, end, href: textHref, textref, range });
+            }
+            if (object.children) {
+                const isRange = textref !== undefined && TEXT_RANGE_ROLES.some(role => object.role?.has(role));
+                MediaOverlays.collect(object.children, textHref, isRange ? textref : range, add);
+            }
+        }
+    }
+
+    // Clip times are often authored with rounding errors.
+    private static round(time: number): number {
+        return Math.round(time * 1000) / 1000;
+    }
+
+    /** Where playing the clip at `index` starts: 0 for the first clip of the audio reading order starting earliest in its audio file, as the audio before it is played. */
+    startOf(index: number): number {
+        const clip = this.clips[index];
+        const earliest = Math.min(...this.clips.filter(other => other.audio === clip.audio).map(other => other.start));
+        const first = this.clips.findIndex(other => other.audio === clip.audio && other.start === earliest);
+        return first === index ? 0 : clip.start;
+    }
+
+    /** Where the clip at `index` ends: its end, else where the next clip starts when it's later in the same audio file, else undefined for the file's end. */
+    endOf(index: number): number | undefined {
+        const clip = this.clips[index];
+        if (clip.end !== undefined) return clip.end;
+        const next = this.clips[index + 1];
+        return next && next.audio === clip.audio && next.start > clip.start ? next.start : undefined;
+    }
+
+    /** Whether playing on after the clip at `index` reaches the next one in its audio file, without going back or through another clip's audio. */
+    continuesInto(index: number): boolean {
+        const end = this.endOf(index);
+        const next = this.clips[index + 1];
+        if (!next || end === undefined || next.audio !== this.clips[index].audio || next.start < end) return false;
+        return !this.clips.some(clip => clip.audio === next.audio && clip.start >= end && clip.start < next.start);
+    }
+
+    /** Whether the audio file plays on to its end after the clip at `index`: the last clip of the audio reading order ending latest in its audio file. */
+    playsToEnd(index: number): boolean {
+        const audio = this.clips[index].audio;
+        const ends = this.clips.map((clip, other) => clip.audio === audio ? this.endOf(other) ?? Infinity : -Infinity);
+        const latest = Math.max(...ends);
+        return latest !== Infinity && ends.lastIndexOf(latest) === index;
+    }
+}
