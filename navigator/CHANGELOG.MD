@@ -11,6 +11,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 - `applyClassNames(classNames, group)` on `EpubNavigator` and `WebPubNavigator`, adding class names to what locators target in the displayed resources, through the injectables' `ClassNames` module, and removing them, in groups like decorations
 - `MediaOverlays`, the audio reading order of a publication's media overlays: the clips synchronizing audio with text, each media overlay in the order the reading order first reaches it and its clips in its own order, and `audioPublication()` to play their audio files as an audiobook with `AudioNavigator`
+- `MediaOverlayNavigator`, playing a publication's media overlays through their audio reading order with an `AudioNavigator`, and reporting the text synchronized with the audio and its text range through `textChanged`. It starts from a locator's clip, with `next()`/`previous()` by text range or clip, and pauses between text ranges with `autoPause` set to `utterance` or a `pauseDuration`
 
 ## [2.18.0] – 2026-12-04
 
