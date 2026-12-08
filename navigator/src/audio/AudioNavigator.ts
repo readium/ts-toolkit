@@ -507,15 +507,30 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 return;
             }
             // The load of the next track starts here, so the trackEnded listener can stop it from
-            // playing with pause() or by turning autoPlay off.
-            const load: TrackLoad = { play: true };
+            // playing with pause() or by turning autoPlay off, or replace it with go().
+            const wasAutoPlay = this._settings.autoPlay;
+            const load: TrackLoad = { play: wasAutoPlay };
             this._load = load;
-            this.listeners.trackEnded(this.currentLocator);
-            if (load !== this._load) return; // The listener navigated elsewhere.
-            if (load.play && !this._settings.autoPlay) {
-                load.play = false;
+            try {
+                this.listeners.trackEnded(this.currentLocator);
+            } catch (error) {
+                if (this._load === load) {
+                    this._load = null;
+                    if (load.play || !wasAutoPlay) this.listeners.pause(this.currentLocator);
+                }
+                throw error;
+            }
+            if (this._destroyed) return;
+            const current = this._load;
+            if (wasAutoPlay && !this._settings.autoPlay && current?.play) {
+                // The listener turned autoPlay off; stop whichever load is current.
+                current.play = false;
+                this.listeners.pause(this.currentLocator);
+            } else if (!wasAutoPlay && !current?.play) {
+                // Playback stops here because autoPlay was off (unless the listener called play()).
                 this.listeners.pause(this.currentLocator);
             }
+            if (current !== load) return; // The listener navigated elsewhere.
             await this.loadTrack(this.createLocator(this.currentTrackIndex() + 1, 0), load);
         });
 
