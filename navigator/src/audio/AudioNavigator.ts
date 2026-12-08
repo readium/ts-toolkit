@@ -555,7 +555,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         });
 
         this.pool.audioEngine.on("play", () => {
-            if (this._load) return;
+            if (this._load || this.pool.audioEngine.getMediaElement().paused) return;
             this.startPositionPolling();
             this.listeners.play(this.currentLocator);
         });
@@ -566,7 +566,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         });
 
         this.pool.audioEngine.on("pause", () => {
-            if (this._load) return;
+            if (this._load || !this.pool.audioEngine.getMediaElement().paused) return;
             // The element pauses itself just before a track ends. When a next track follows, the
             // ended handler reports a pause if playback stops there.
             if (this.pool.audioEngine.getMediaElement().ended && this.canGoForward) return;
@@ -766,9 +766,13 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     play(): void {
+        if (this._destroyed) return;
         // Playback starts once the track has loaded; play events are ignored until then.
         if (this._load) {
             this._load.play = true;
+            // Unlock the media element inside the user gesture so Safari allows the
+            // deferred play() after slow loads, and iOS Safari starts fetching.
+            this.pool.audioEngine.unlock();
             return;
         }
         this.pool.audioEngine.play();
