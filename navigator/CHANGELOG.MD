@@ -10,12 +10,13 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 ### Fixed
 
 - `AudioNavigator` no longer reports a pause when a track ends and the next one plays automatically
-- Pausing `AudioNavigator` while the next track loads, after a track ended or after `go()`, keeps it paused instead of playing once the track has loaded, and calls the `pause` listener right away
-- `AudioNavigator` calls the `pause` listener when it was playing and loading the next track fails
-- `AudioNavigator.play()` while a track loads now calls the `play` listener and resumes position updates once the track has loaded
+- Pausing `AudioNavigator` while the next track loads — after a track ended, after `go()`, or from `trackLoaded`, `timelineItemChanged` or `positionChanged` — keeps it paused instead of playing once the track has loaded, and calls the `pause` listener right away
+- `AudioNavigator` calls the `pause` listener when it was playing and loading or seeking the next track fails
+- `AudioNavigator.play()` while a track loads unlocks the media element in the user gesture (so Safari allows deferred playback after slow loads and iOS Safari starts loading), calls the `play` listener, and resumes position updates once the track has loaded
 - `AudioNavigator.stop()` while a track loads keeps it stopped instead of playing once the track has loaded
-- A `trackEnded` listener can stop `AudioNavigator` at the end of a track by calling `pause()` or turning `autoPlay` off: the next track loads without playing, and the `pause` listener is called
+- A `trackEnded` listener can stop `AudioNavigator` at the end of a track by calling `pause()` or turning `autoPlay` off (including when it also calls `go()`): the track loads without playing and the `pause` listener is called; throwing from `trackEnded` no longer leaves the navigator stuck in a loading state
 - `play()` and `pause()` during quick successive `go()` calls, or during a `go()` before the first track has loaded, now apply to the newest navigation instead of being undone when an earlier one finishes
+- Tracks without a finite duration (such as live or unfinalized MSE streams) and clamped seeks that match the current position now finish loading instead of stalling waiting for `seeked`
 
 ## [2.18.0] – 2026-12-04
 

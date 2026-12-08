@@ -265,18 +265,41 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         // finishes replaces the load; it then neither seeks nor plays.
         this.waitForLoadedAndSeeked(initialTime, load)
             .then(() => {
-                const isCurrent = this._load === load;
-                if (isCurrent) this._load = null;
-                this.listeners.trackLoaded(this.pool.audioEngine.getMediaElement());
-                this._notifyTimelineChange(this.currentLocator);
-                this.listeners.positionChanged(this.currentLocator);
-                this._setupRemotePlayback();
-                if (isCurrent && load.play) this.play();
+                if (!this._destroyed) this._setupRemotePlayback();
+                this.finishLoad(load, true, false);
             })
             .catch(() => {
                 // Error already forwarded via the error event listener.
                 this.failLoad(load);
             });
+    }
+
+    /**
+     * Completes `load` if it is still current: notifies listeners while `_load` stays active so
+     * a listener's `pause()` or `go()` updates or replaces it, then starts playback if `load.play`
+     * is still set.
+     */
+    private finishLoad(load: TrackLoad, emitTrackLoaded: boolean, updateMediaSession: boolean): boolean {
+        if (load !== this._load || this._destroyed) return false;
+
+        if (emitTrackLoaded) {
+            this.listeners.trackLoaded(this.pool.audioEngine.getMediaElement());
+        }
+        if (load !== this._load || this._destroyed) return false;
+
+        this._notifyTimelineChange(this.currentLocator);
+        if (load !== this._load || this._destroyed) return false;
+
+        this.listeners.positionChanged(this.currentLocator);
+        if (load !== this._load || this._destroyed) return false;
+
+        if (updateMediaSession && this._settings.enableMediaSession) {
+            this.updateMediaSessionMetadata();
+        }
+
+        this._load = null;
+        if (load.play) this.play();
+        return true;
     }
 
     /** Ends a load that failed. A play that was pending is reported as a pause. */
@@ -719,22 +742,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             this.currentLocation = locator.copyWithLocations(locator.locations);
 
             await this.waitForLoadedAndSeeked(startTime, load);
-            if (load !== this._load) return false;
-            this._load = null;
-
-            if (trackIndex !== previousTrackIndex) {
-                this.listeners.trackLoaded(this.pool.audioEngine.getMediaElement());
-            }
-            this._notifyTimelineChange(this.currentLocator);
-            this.listeners.positionChanged(this.currentLocator);
-
-            if (this._settings.enableMediaSession) {
-                this.updateMediaSessionMetadata();
-            }
-
-            if (load.play) this.play();
-
-            return true;
+            return this.finishLoad(load, trackIndex !== previousTrackIndex, true);
         } catch (error) {
             this.failLoad(load);
             console.error("Failed to go to locator:", error);
