@@ -44,7 +44,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
    * @param layout How the publication is displayed: `Layout.reflowable` for columns, `Layout.scrolled` when scrolled.
    */
   constructor(initialPreferences: ReadAloudPreferences, settings: ReadAloudSettings, speechEditor: () => SpeechPreferencesEditor, layout: Layout) {
-    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay } = initialPreferences;
+    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, classNames } = initialPreferences;
     this.speechEditor = speechEditor;
     this.own = new ReadAloudPreferences({
       autoPause: initialPreferences.autoPause,
@@ -54,6 +54,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       detachable,
       readFromPointer,
       mediaOverlay,
+      classNames,
       utteranceStyle: initialPreferences.utteranceStyle,
       wordStyle: initialPreferences.wordStyle
     });
@@ -75,6 +76,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       detachable: this.own.detachable,
       readFromPointer: this.own.readFromPointer,
       mediaOverlay: this.own.mediaOverlay,
+      classNames: this.own.classNames,
       utteranceStyle: this.own.utteranceStyle,
       wordStyle: this.own.wordStyle
     });
@@ -90,6 +92,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       detachable: null,
       readFromPointer: null,
       mediaOverlay: null,
+      classNames: null,
       utteranceStyle: null,
       wordStyle: null
     });
@@ -240,6 +243,17 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       isEffective: true,
       onChange: (newValue) => {
         this.updatePreference("mediaOverlay", newValue ?? null);
+      }
+    });
+  }
+
+  get classNames(): BooleanPreference {
+    return new BooleanPreference({
+      initialValue: this.own.classNames,
+      effectiveValue: this.settings.classNames,
+      isEffective: this.settings.mediaOverlay,
+      onChange: (newValue) => {
+        this.updatePreference("classNames", newValue ?? null);
       }
     });
   }

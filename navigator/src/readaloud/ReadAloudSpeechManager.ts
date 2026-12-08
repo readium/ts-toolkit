@@ -1092,7 +1092,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
 
     // Speech knows nothing of pages and spreads, so it never auto-pauses at them itself.
     private static speechPreferences(preferences: IReadAloudPreferences, contentLanguage: string): SpeechPreferences {
-        const { autoPause, primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, utteranceStyle, wordStyle, ...speech } = preferences;
+        const { autoPause, primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, classNames, utteranceStyle, wordStyle, ...speech } = preferences;
         const ownScope = autoPause === ReadAloudAutoPause.page || autoPause === ReadAloudAutoPause.spread;
         return new SpeechPreferences({
             ...speech,

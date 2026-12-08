@@ -2,6 +2,7 @@ import { Layout, Locator } from "@readium/shared";
 import { FrameClickEvent, PointedPieceRule, TextLayout } from "@readium/navigator-html-injectables";
 import { Navigator, VisualNavigatorViewport } from "../Navigator.ts";
 import { DecorableNavigator } from "../decorations/index.ts";
+import { ClassNamedNavigator } from "../classnames/index.ts";
 import type { EpubSettings } from "../epub/preferences/index.ts";
 import type { WebPubSettings } from "../webpub/preferences/index.ts";
 import type { DivinaSettings } from "../divina/preferences/index.ts";
@@ -11,7 +12,7 @@ import { ReadingTurns } from "./ReadingTurns.ts";
 import { ReadAloudPreferences, ReadAloudSettings } from "./preferences/index.ts";
 
 /** The navigator displaying what is read aloud. */
-export type ReadAloudTarget = Navigator & Partial<DecorableNavigator> & {
+export type ReadAloudTarget = Navigator & Partial<DecorableNavigator> & Partial<ClassNamedNavigator> & {
     readonly viewport?: VisualNavigatorViewport;
     readonly layout?: Layout;
     readonly settings?: Readonly<EpubSettings> | Readonly<WebPubSettings> | Readonly<DivinaSettings>;

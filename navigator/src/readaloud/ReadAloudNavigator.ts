@@ -1,4 +1,4 @@
-import { Layout, Locator, Profile } from "@readium/shared";
+import { Layout, Locator, MediaOverlay, Profile } from "@readium/shared";
 import { FrameClickEvent, PointedPieceRule } from "@readium/navigator-html-injectables";
 import {
     ContextualizationOverrides,
@@ -79,6 +79,8 @@ export interface ReadAloudConfiguration {
     substitutions?: SubstitutionTable;
     /** The publication's media overlays, read in place of speech with the `mediaOverlay` preference. */
     mediaOverlays?: MediaOverlays;
+    /** The class names of the `classNames` preference, when the publication has no `activeClass`. */
+    mediaOverlayClassNames?: Pick<MediaOverlay, "activeClass" | "playbackActiveClass">;
 }
 
 /**
@@ -155,7 +157,7 @@ export class ReadAloudNavigator {
     // Created once reading starts, so only reading with speech creates a speech engine.
     private get manager(): ReadAloudManager {
         if (this.readsMediaOverlays()) {
-            return this._mediaOverlayManager ??= new ReadAloudMediaOverlayManager(this.managerHost, this.configuration.mediaOverlays!);
+            return this._mediaOverlayManager ??= new ReadAloudMediaOverlayManager(this.managerHost, this.configuration.mediaOverlays!, this.configuration.mediaOverlayClassNames);
         }
         return this.speechManager;
     }

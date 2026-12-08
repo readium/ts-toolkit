@@ -1,4 +1,4 @@
-import { Layout, Locator, LocatorLocations, LocatorText, getCssSelector } from "@readium/shared";
+import { Layout, Locator, LocatorLocations, LocatorText, MediaOverlay, getCssSelector, getMediaOverlay } from "@readium/shared";
 import { FrameClickEvent } from "@readium/navigator-html-injectables";
 import { AudioPreferences } from "../audio/preferences/index.ts";
 import { playbackRateRangeConfig } from "../preferences/Types.ts";
@@ -12,6 +12,9 @@ import { ReadingFollower, ReadingPoint } from "./ReadingFollower.ts";
 import { ReadingTurns } from "./ReadingTurns.ts";
 import { ReadAloudSettings } from "./preferences/index.ts";
 
+const ACTIVE_GROUP = "readaloud-active";
+const PLAYBACK_ACTIVE_GROUP = "readaloud-playback-active";
+
 /**
  * Reads a publication's media overlays: the audio plays through the audio reading order,
  * and the text it is synchronized with is highlighted and followed wherever it is.
@@ -22,12 +25,15 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
     private readonly follower: ReadingFollower;
     private readonly turns: ReadingTurns;
     private readonly player: MediaOverlayNavigator;
+    private readonly classNames: Pick<MediaOverlay, "activeClass" | "playbackActiveClass">;
     readonly loadPaused = false;
     private clip?: MediaOverlayClip;
     private text?: Locator;
     private range?: Locator;
     // The text range, or clip outside one, last reported as the utterance, kept through gaps between clips.
     private utterance?: string;
+    // The text last read, whose document gets `playbackActiveClass` while playing.
+    private lastText?: Locator;
     // Paused before text on another page or outside the displayed spread, so moving to other text resumes.
     private pausedAtPage = false;
     // Paused before this fixed-layout page, not displayed then: playback resumes once the reader turns to it.
@@ -43,9 +49,12 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
 
     constructor(
         private readonly host: ReadAloudManagerHost,
-        readonly mediaOverlays: MediaOverlays
+        readonly mediaOverlays: MediaOverlays,
+        fallbackClassNames: Pick<MediaOverlay, "activeClass" | "playbackActiveClass"> = {}
     ) {
         this.navigator = host.navigator;
+        const own = getMediaOverlay(this.navigator.publication.metadata);
+        this.classNames = own?.activeClass ? own : fallbackClassNames;
         this.listeners = host.listeners;
         this.follower = host.follower;
         this.turns = host.turns;
@@ -108,6 +117,7 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         this.settleLayout?.(false);
         this.player.stop();
         this.utterance = undefined;
+        this.lastText = undefined;
         this.unwatch();
         this.follower.attach();
     }
@@ -135,6 +145,8 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
 
     async submitPreferences(): Promise<void> {
         this.applySettings();
+        this.highlight();
+        this.applyPlaybackActiveClass();
     }
 
     // Moving from the pages next to the awaited one resumes playback, unlike resizing to show it or coming back to it after moving away.
@@ -155,6 +167,7 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
     }
 
     notifyState() {
+        this.applyPlaybackActiveClass();
         this.host.stateChanged();
     }
 
@@ -163,6 +176,8 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         this.unwatch();
         this.player.destroy();
         this.host.highlight([], undefined);
+        this.navigator.applyClassNames?.([], ACTIVE_GROUP);
+        this.navigator.applyClassNames?.([], PLAYBACK_ACTIVE_GROUP);
     }
 
     // A fixed-layout page doesn't scroll, and going to one of the displayed spread can display another.
@@ -231,7 +246,11 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         this.clip = clip;
         this.text = text;
         this.range = range;
-        this.host.highlight(range ? [range] : text ? [text] : [], range ? text : undefined);
+        this.highlight();
+        if (text && text.href !== this.lastText?.href) {
+            this.lastText = text;
+            this.applyPlaybackActiveClass();
+        }
         if (clip && text) {
             const utterance = clip.range ?? clip.textref;
             if (utterance !== this.utterance) {
@@ -242,6 +261,29 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
             if (range) this.listeners.wordChanged?.(text, text.text?.highlight ?? "");
         }
         this.show(previous);
+    }
+
+    // The text gets `activeClass` in place of the highlights.
+    private highlight() {
+        const text = this.text;
+        const active = this.settings.classNames && this.navigator.applyClassNames ? this.classNames.activeClass : undefined;
+        if (active) this.host.highlight([], undefined);
+        else this.host.highlight(this.range ? [this.range] : text ? [text] : [], this.range ? text : undefined);
+        this.navigator.applyClassNames?.(active && text ? [{ id: "active", locator: text, className: active }] : [], ACTIVE_GROUP);
+    }
+
+    private applyPlaybackActiveClass() {
+        const text = this.lastText;
+        const playbackActive = this.settings.classNames ? this.classNames.playbackActiveClass : undefined;
+        this.navigator.applyClassNames?.(playbackActive && text && this.player.state === "playing" ? [{
+            id: "playback-active",
+            locator: new Locator({
+                href: text.href,
+                type: text.type,
+                locations: new LocatorLocations({ otherLocations: new Map([["cssSelector", ":root"]]) }),
+            }),
+            className: playbackActive,
+        }] : [], PLAYBACK_ACTIVE_GROUP);
     }
 
     private show(previous: MediaOverlayClip | undefined) {
