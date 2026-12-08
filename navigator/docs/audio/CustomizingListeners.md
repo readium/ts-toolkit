@@ -103,6 +103,8 @@ const listeners = {
 
 Fires when an audio track finishes playing completely.
 
+To stop at the end of this track, call `pause()` here or turn `autoPlay` off with `submitPreferences()`; the next track then loads without playing.
+
 ```js
 const listeners = {
   trackEnded: function (locator: Locator): void {
