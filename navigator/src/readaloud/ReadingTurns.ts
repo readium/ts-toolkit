@@ -18,7 +18,7 @@ export interface ReadingTurnsHost {
 /**
  * How a viewport change relates to the page awaited:
  * - `through`: turning through pages with nothing to read up to it;
- * - `onto`: turning on to it from the pages just before;
+ * - `onto`: turning on to it from the pages just before or just after;
  * - `elsewhere`: displaying it some other way, e.g. resizing or jumping.
  */
 export type ReadingTurn = "through" | "onto" | "elsewhere";
@@ -67,12 +67,14 @@ export class ReadingTurns {
         if (!awaited) return undefined;
         const readingOrder = this.navigator.publication.readingOrder;
         const indices = displayed.map(href => readingOrder.findIndexWithHref(href));
+        const previousIndices = previous.map(href => readingOrder.findIndexWithHref(href));
         const first = Math.min(...indices);
-        const last = Math.max(...previous.map(href => readingOrder.findIndexWithHref(href)));
+        const last = Math.max(...previousIndices);
         // Pages with nothing to read are skipped up to the awaited one, so turning through them isn't moving away.
         if (first === last + 1 && Math.max(...indices) < readingOrder.findIndexWithHref(awaited)) return "through";
         if (!displayed.includes(awaited)) return undefined;
-        return first === last + 1 ? "onto" : "elsewhere";
+        const turnedBack = Math.max(...indices) === Math.min(...previousIndices) - 1;
+        return first === last + 1 || turnedBack ? "onto" : "elsewhere";
     }
 
     // Columns aren't told apart by hrefs, so `locator` is gone to and the viewport compared. `settle` tells whether that turned the page, and may be called again after timing out.

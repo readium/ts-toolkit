@@ -6,15 +6,19 @@ import {
     ReadiumSpeechPlaybackState,
     ReadiumSpeechVoice,
     SegmentationOverrides,
+    SpeechPreferencesEditor,
+    SpeechSettings,
     SubstitutionTable,
 } from "@readium/speech";
+import { MediaOverlays } from "../mediaoverlay/MediaOverlays.ts";
 import { GuidedNavigationProvider } from "./GuidedNavigationProvider.ts";
 import { ReadFromPointerRule, defaultReadFromPointerRules } from "./ReadFromPointerRules.ts";
 import { ReadingHighlights } from "./ReadingHighlights.ts";
 import { ReadingFollower } from "./ReadingFollower.ts";
 import { ReadingTurns } from "./ReadingTurns.ts";
-import { ReadAloudManager, ReadAloudTarget } from "./ReadAloudManager.ts";
+import { ReadAloudManagerHost, ReadAloudManager, ReadAloudTarget } from "./ReadAloudManager.ts";
 import { ReadAloudSpeechManager } from "./ReadAloudSpeechManager.ts";
+import { ReadAloudMediaOverlayManager } from "./ReadAloudMediaOverlayManager.ts";
 import {
     IReadAloudDefaults,
     IReadAloudPreferences,
@@ -41,9 +45,11 @@ export interface ReadAloudListeners {
     stateChanged?: (state: ReadAloudState) => void;
     /** Playback is asked for, but the utterance's audio isn't there yet, e.g. while a speech server synthesizes it. Called with `false` once its start, a pause, a stop or an error ends the wait. */
     waiting?: (isWaiting: boolean) => void;
+    /** The utterance spoken, or with media overlays the text range read, or the text outside one. */
     utteranceChanged?: (utterance: ReadAloudUtterance) => void;
     /** The reader moved away from the spoken text, or came back to it. */
     detachedChanged?: (detached: boolean) => void;
+    /** The word spoken, or with media overlays the text read in a text range. */
     wordChanged?: (locator: Locator, word: string) => void;
     /** The voices `settings.voice` gives each language changed, e.g. once picked. */
     voicesChanged?: () => void;
@@ -71,14 +77,23 @@ export interface ReadAloudConfiguration {
     segmentationOverrides?: SegmentationOverrides;
     /** Rewrites of ASCII imitations of symbols, merged by key over `builtInSubstitutions`, a `null` rule removing one, as `@readium/speech`'s `ReadiumSpeechNavigator` takes them. */
     substitutions?: SubstitutionTable;
+    /** The publication's media overlays, read in place of speech with the `mediaOverlay` preference. */
+    mediaOverlays?: MediaOverlays;
 }
 
 /**
- * Reads a publication aloud with a speech engine, alongside the navigator displaying it.
- * The spoken utterance and word are highlighted, and the navigator follows them.
+ * Reads a publication aloud with a speech engine, or plays its media overlays, alongside the navigator displaying it.
+ * The text being read is highlighted, and the navigator follows it.
+ * The speech engine is only created once speech is used.
  */
 export class ReadAloudNavigator {
-    private readonly speechManager: ReadAloudSpeechManager;
+    private readonly managerHost: ReadAloudManagerHost;
+    private readonly configuration: ReadAloudConfiguration;
+    private _speechManager?: ReadAloudSpeechManager;
+    private _mediaOverlayManager?: ReadAloudMediaOverlayManager;
+    // Speech's editor while speech isn't read, so its staged edits last until submitted.
+    private speechEditor?: SpeechPreferencesEditor;
+    private displayed: string[];
     private readonly highlights: ReadingHighlights;
     private readonly follower: ReadingFollower;
     private readonly turns: ReadingTurns;
@@ -99,6 +114,7 @@ export class ReadAloudNavigator {
         private readonly listeners: ReadAloudListeners = {},
         configuration: ReadAloudConfiguration = {}
     ) {
+        this.configuration = configuration;
         this.keepAwake = configuration.keepAwake ?? true;
         this.readFromPointerRules = configuration.readFromPointerRules ?? defaultReadFromPointerRules;
         this.highlights = new ReadingHighlights(navigator, { utterance: "readaloud-utterance", word: "readaloud-word" });
@@ -106,11 +122,11 @@ export class ReadAloudNavigator {
             detachable: () => this.detachable,
             keepCentered: () => this._settings.keepCentered,
             layout: () => this.layout(),
-            holds: href => this.manager.holds(href),
-            turning: () => this.manager.isTurning(),
-            readPoint: () => this.manager.readPoint(),
-            centerPoint: () => this.manager.centerPoint(),
-            pointLocator: point => this.manager.pointLocator(point),
+            holds: href => this.activeManager?.holds(href) ?? false,
+            turning: () => this.activeManager?.isTurning() ?? false,
+            readPoint: () => this.activeManager?.readPoint(),
+            centerPoint: () => this.activeManager?.centerPoint(),
+            pointLocator: point => this.activeManager?.pointLocator(point),
             detachedChanged: detached => this.listeners.detachedChanged?.(detached),
         });
         this.turns = new ReadingTurns(navigator, {
@@ -119,25 +135,43 @@ export class ReadAloudNavigator {
         });
         this._preferences = new ReadAloudPreferences(configuration.preferences);
         this._defaults = new ReadAloudDefaults(configuration.defaults);
-        this.speechManager = new ReadAloudSpeechManager({
+        this.displayed = navigator.viewport?.readingOrder ?? [];
+        this.managerHost = {
             navigator,
             listeners,
             follower: this.follower,
             turns: this.turns,
             settings: () => this._settings,
             layout: () => this.layout(),
+            displayed: () => this.displayed,
             highlight: (text, word) => this.highlight(text, word),
-            settingsChanged: () => {
-                this._settings = new ReadAloudSettings(this.speechManager.speechSettings, this._preferences, this._defaults);
-            },
+            settingsChanged: () => this.updateSettings(),
             stateChanged: () => this.stateChanged(),
-        }, configuration, this._preferences, this._defaults);
-        this._settings = new ReadAloudSettings(this.speechManager.speechSettings, this._preferences, this._defaults);
+        };
+        this._settings = this.resolveSettings();
         this.listen();
     }
 
+    // Created once reading starts, so only reading with speech creates a speech engine.
     private get manager(): ReadAloudManager {
+        if (this.readsMediaOverlays()) {
+            return this._mediaOverlayManager ??= new ReadAloudMediaOverlayManager(this.managerHost, this.configuration.mediaOverlays!);
+        }
         return this.speechManager;
+    }
+
+    // The manager in use, unless it hasn't read yet.
+    private get activeManager(): ReadAloudManager | undefined {
+        return this.readsMediaOverlays() ? this._mediaOverlayManager : this._speechManager;
+    }
+
+    private get speechManager(): ReadAloudSpeechManager {
+        return this._speechManager ??= new ReadAloudSpeechManager(this.managerHost, this.configuration, this._preferences, this._defaults);
+    }
+
+    // Without media overlays in the configuration, speech reads.
+    private readsMediaOverlays(): boolean {
+        return !!this.configuration.mediaOverlays && (this._preferences.mediaOverlay ?? this._defaults.mediaOverlay);
     }
 
     /** Whether the reader can move away while reading aloud. Otherwise the app keeps its own navigation from moving while playing. */
@@ -151,7 +185,7 @@ export class ReadAloudNavigator {
     }
 
     get state(): ReadAloudState {
-        return this.manager.state;
+        return this.activeManager?.state ?? "idle";
     }
 
     /**
@@ -181,11 +215,11 @@ export class ReadAloudNavigator {
     }
 
     pause(): void {
-        this.manager.pause();
+        this.activeManager?.pause();
     }
 
     stop(): void {
-        this.manager.stop();
+        this.activeManager?.stop();
     }
 
     /**
@@ -193,7 +227,7 @@ export class ReadAloudNavigator {
      * After an auto-pause, playback resumes, from the highlighted utterance when it hasn't been spoken yet.
      */
     async next(): Promise<boolean> {
-        return this.manager.next();
+        return this.activeManager?.next() ?? false;
     }
 
     /**
@@ -201,7 +235,7 @@ export class ReadAloudNavigator {
      * After an auto-pause, playback resumes from there.
      */
     async previous(): Promise<boolean> {
-        return this.manager.previous();
+        return this.activeManager?.previous() ?? false;
     }
 
     /**
@@ -209,7 +243,7 @@ export class ReadAloudNavigator {
      * Returns false when nothing is being read.
      */
     reattach(): boolean {
-        return this.manager.reattach();
+        return this.activeManager?.reattach() ?? false;
     }
 
     /**
@@ -230,41 +264,57 @@ export class ReadAloudNavigator {
 
     /** The publication's languages, `primaryLanguageOverride` in place of the primary one when set. */
     getPublicationLanguages(): string[] {
-        return this.speechManager.getPublicationLanguages();
+        return ReadAloudSpeechManager.publicationLanguagesOf(this.navigator.publication, this._settings.primaryLanguageOverride);
     }
 
     get settings(): Readonly<ReadAloudSettings> {
-        return Object.freeze(new ReadAloudSettings(this.speechManager.speechSettings, this._preferences, this._defaults));
+        return Object.freeze(this.resolveSettings());
     }
 
     get preferencesEditor(): ReadAloudPreferencesEditor {
         if (this._preferencesEditor === null) {
-            this._preferencesEditor = new ReadAloudPreferencesEditor(this._preferences, this.settings, () => this.speechManager.speechPreferencesEditor, this.layout());
+            this._preferencesEditor = new ReadAloudPreferencesEditor(this._preferences, this.settings, () => this.speechPreferencesEditor(), this.layout());
         }
         return this._preferencesEditor;
     }
 
+    /** Switching between speech and media overlays while playing goes on reading the same text with the other. */
     async submitPreferences(preferences: ReadAloudPreferences): Promise<void> {
+        const readMediaOverlays = this.readsMediaOverlays();
+        const previous = this.activeManager;
+        const playing = previous?.state === "playing";
+        const from = playing ? previous.textLocator() : undefined;
         this._preferences = this._preferences.merging(preferences);
-        await this.speechManager.submitPreferences(this._preferences);
+        const switched = this.readsMediaOverlays() !== readMediaOverlays;
+        if (switched) previous?.stop();
+        this.speechEditor = undefined;
+        if (!(this._preferences.detachable ?? this._defaults.detachable) && this.follower.detached) this.follower.attach();
+        this.updateSettings();
+        // Speech's preferences are submitted once it reads again, as its queue is reloaded for them.
+        await this.activeManager?.submitPreferences(this._preferences);
         if (this._preferencesEditor !== null) {
-            this._preferencesEditor = new ReadAloudPreferencesEditor(this._preferences, this.settings, () => this.speechManager.speechPreferencesEditor, this.layout());
+            this._preferencesEditor = new ReadAloudPreferencesEditor(this._preferences, this.settings, () => this.speechPreferencesEditor(), this.layout());
         }
-        this.manager.notifyState();
+        this.activeManager?.notifyState();
         this.applyHighlights();
+        if (switched && playing) await this.manager.play(from);
     }
 
     async destroy(): Promise<void> {
         this.unsubscribers.forEach(unsubscribe => unsubscribe());
         this.unsubscribers.length = 0;
-        const destroyed = this.manager.destroy();
+        const destroyed = Promise.all([this._speechManager?.destroy(), this._mediaOverlayManager?.destroy()]);
         this.follower.destroy();
         this.holdWakeLock(false);
         await destroyed;
     }
 
     private listen() {
-        const unwatchViewport = this.navigator.watchViewport?.(viewport => this.manager.viewportChanged(viewport.readingOrder));
+        const unwatchViewport = this.navigator.watchViewport?.(viewport => {
+            const previous = this.displayed;
+            this.displayed = viewport.readingOrder;
+            this.activeManager?.viewportChanged(previous, this.displayed);
+        });
         if (unwatchViewport) this.unsubscribers.push(unwatchViewport);
         if (this.keepAwake) {
             // Browsers release screen wake locks while the document is hidden.
@@ -274,6 +324,25 @@ export class ReadAloudNavigator {
             document.addEventListener("visibilitychange", reacquire);
             this.unsubscribers.push(() => document.removeEventListener("visibilitychange", reacquire));
         }
+    }
+
+    // Speech resolves its own settings once it reads, with the voices it picked.
+    private resolveSettings(): ReadAloudSettings {
+        return new ReadAloudSettings(this.speechSettings(), this._preferences, this._defaults);
+    }
+
+    private updateSettings() {
+        this._settings = this.resolveSettings();
+    }
+
+    private speechSettings(): SpeechSettings {
+        if (this._speechManager && !this.readsMediaOverlays()) return this._speechManager.speechSettings;
+        return ReadAloudSpeechManager.settingsOf(this.navigator.publication, this._preferences, this._defaults);
+    }
+
+    private speechPreferencesEditor(): SpeechPreferencesEditor {
+        if (this._speechManager && !this.readsMediaOverlays()) return this._speechManager.speechPreferencesEditor;
+        return this.speechEditor ??= ReadAloudSpeechManager.preferencesEditorOf(this.navigator.publication, this._preferences, this._defaults);
     }
 
     private highlight(text: Locator[], word: Locator | undefined) {
@@ -319,12 +388,13 @@ export class ReadAloudNavigator {
     }
 
     private stateChanged() {
-        const manager = this.manager;
-        const state = manager.state;
+        const manager = this.activeManager;
+        const state = this.state;
+        const loading = !!manager?.loading;
         // Not speech's own "loading", from which it settles paused without an event.
         // Navigation stays locked through paused loads, as they move the reader once ready.
-        this.follower.lockNavigation(!this.detachable && (manager.loading || state === "playing"));
-        this.holdWakeLock(manager.loading ? !manager.loadPaused : state === "playing");
+        this.follower.lockNavigation(!this.detachable && (loading || state === "playing"));
+        this.holdWakeLock(loading ? !manager!.loadPaused : state === "playing");
         if (state === this.lastState) return;
         this.lastState = state;
         this.listeners.stateChanged?.(state);

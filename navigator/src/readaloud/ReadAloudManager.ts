@@ -8,7 +8,7 @@ import type { DivinaSettings } from "../divina/preferences/index.ts";
 import type { ReadAloudListeners, ReadAloudState } from "./ReadAloudNavigator.ts";
 import { ReadingFollower, ReadingPoint } from "./ReadingFollower.ts";
 import { ReadingTurns } from "./ReadingTurns.ts";
-import { ReadAloudSettings } from "./preferences/index.ts";
+import { ReadAloudPreferences, ReadAloudSettings } from "./preferences/index.ts";
 
 /** The navigator displaying what is read aloud. */
 export type ReadAloudTarget = Navigator & Partial<DecorableNavigator> & {
@@ -30,6 +30,8 @@ export interface ReadAloudManagerHost {
     settings(): ReadAloudSettings;
     /** Fixed for fixed layouts and Divina, scrolled for navigators without a layout of their own. */
     layout(): Layout;
+    /** The reading order hrefs the navigator displays. */
+    displayed(): string[];
     /** Highlights the text being read, and the word in it. */
     highlight(text: Locator[], word: Locator | undefined): void;
     /** The manager's settings changed, e.g. once speech picked voices. */
@@ -37,7 +39,7 @@ export interface ReadAloudManagerHost {
     stateChanged(): void;
 }
 
-/** Plays what `ReadAloudNavigator` reads aloud. */
+/** Reads aloud for `ReadAloudNavigator`, with speech or media overlays. */
 export interface ReadAloudManager {
     readonly state: ReadAloudState;
     /** Whether reading waits for something to load, or for a pause to end before resuming. */
@@ -51,7 +53,10 @@ export interface ReadAloudManager {
     next(): Promise<boolean>;
     previous(): Promise<boolean>;
     reattach(): boolean;
-    viewportChanged(displayed: string[]): void;
+    /** The text being read. */
+    textLocator(): Locator | undefined;
+    submitPreferences(preferences: ReadAloudPreferences): Promise<void>;
+    viewportChanged(previous: string[], displayed: string[]): void;
     notifyState(): void;
     destroy(): Promise<void>;
     /** Whether following the text to `href` is held back. */

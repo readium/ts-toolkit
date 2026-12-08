@@ -21,6 +21,7 @@ export class ReadAloudSettings implements ConfigurableSettings {
   keepCentered: boolean;
   detachable: boolean;
   readFromPointer: boolean;
+  mediaOverlay: boolean;
   rate: number;
   pitch: number;
   volume: number;
@@ -47,6 +48,7 @@ export class ReadAloudSettings implements ConfigurableSettings {
     this.keepCentered = preferences.keepCentered ?? defaults.keepCentered;
     this.detachable = preferences.detachable ?? defaults.detachable;
     this.readFromPointer = preferences.readFromPointer ?? defaults.readFromPointer;
+    this.mediaOverlay = preferences.mediaOverlay ?? defaults.mediaOverlay;
     this.rate = speech.rate;
     this.pitch = speech.pitch;
     this.volume = speech.volume;

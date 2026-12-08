@@ -104,6 +104,11 @@ export class MediaOverlayNavigator {
         this._settings = { ...this._settings, ...settings };
     }
 
+    /** The clip the audio is in, if any. */
+    get currentClip(): MediaOverlayClip | undefined {
+        return this.clip;
+    }
+
     get state(): MediaOverlayState {
         if (this.stopped) return "idle";
         if (this.loading) return "loading";

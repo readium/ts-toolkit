@@ -1,16 +1,18 @@
 import type { GndRole } from "@readium/guided-navigation";
 import { Layout } from "@readium/shared";
-import { SpeechPreferencesEditor } from "@readium/speech";
-import type {
+import {
   BooleanPreference as SpeechBooleanPreference,
   EnumPreference as SpeechEnumPreference,
+  Preference as SpeechPreference,
+  RangePreference as SpeechRangePreference,
+  SpeechPreferencesEditor,
+  StringArrayPreference,
+} from "@readium/speech";
+import type {
   ExtractionFormat,
   Interruption,
-  Preference as SpeechPreference,
   LanguageMode,
-  RangePreference as SpeechRangePreference,
   Segmentation,
-  StringArrayPreference,
   VerbosityPreset,
   VoicePreference
 } from "@readium/speech";
@@ -18,6 +20,15 @@ import { IPreferencesEditor } from "../../preferences/PreferencesEditor.ts";
 import { BooleanPreference, EnumPreference, Preference } from "../../preferences/Preference.ts";
 import { ReadAloudAutoPause, ReadAloudDecorationStyle, ReadAloudPreferences } from "./ReadAloudPreferences.ts";
 import { ReadAloudSettings } from "./ReadAloudSettings.ts";
+
+type SpeechPreferenceValue<P> = P extends SpeechPreference<infer T> ? T : never;
+
+interface SpeechPreferenceOptions<T> {
+  initialValue?: T | null;
+  effectiveValue?: T | null;
+  isEffective: boolean;
+  onChange: (newValue: T | null | undefined) => void;
+}
 
 /**
  * Edits read-aloud preferences, speech's own fields through speech's editor.
@@ -33,7 +44,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
    * @param layout How the publication is displayed: `Layout.reflowable` for columns, `Layout.scrolled` when scrolled.
    */
   constructor(initialPreferences: ReadAloudPreferences, settings: ReadAloudSettings, speechEditor: () => SpeechPreferencesEditor, layout: Layout) {
-    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer } = initialPreferences;
+    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay } = initialPreferences;
     this.speechEditor = speechEditor;
     this.own = new ReadAloudPreferences({
       autoPause: initialPreferences.autoPause,
@@ -42,6 +53,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       keepCentered,
       detachable,
       readFromPointer,
+      mediaOverlay,
       utteranceStyle: initialPreferences.utteranceStyle,
       wordStyle: initialPreferences.wordStyle
     });
@@ -62,6 +74,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       keepCentered: this.own.keepCentered,
       detachable: this.own.detachable,
       readFromPointer: this.own.readFromPointer,
+      mediaOverlay: this.own.mediaOverlay,
       utteranceStyle: this.own.utteranceStyle,
       wordStyle: this.own.wordStyle
     });
@@ -76,8 +89,22 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       keepCentered: null,
       detachable: null,
       readFromPointer: null,
+      mediaOverlay: null,
       utteranceStyle: null,
       wordStyle: null
+    });
+  }
+
+  // Speech's own preference, effective only while speech reads: rebuilt with `inactive` while media overlays are read.
+  private speechOnly<P extends SpeechPreference<any>>(preference: P, inactive: (options: SpeechPreferenceOptions<SpeechPreferenceValue<P>>) => P): P {
+    if (!this.settings.mediaOverlay) return preference;
+    return inactive({
+      initialValue: preference.value,
+      effectiveValue: preference.effectiveValue,
+      isEffective: false,
+      onChange: newValue => {
+        preference.value = newValue;
+      }
     });
   }
 
@@ -85,27 +112,64 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
     this.own[key] = value;
   }
 
-  get format(): SpeechEnumPreference<ExtractionFormat> { return this.speech.format; }
-  get interruptions(): SpeechPreference<Partial<Record<GndRole, Interruption>>> { return this.speech.interruptions; }
-  get verbosity(): SpeechEnumPreference<VerbosityPreset> { return this.speech.verbosity; }
-  get skip(): StringArrayPreference { return this.speech.skip; }
-  get contextualize(): StringArrayPreference { return this.speech.contextualize; }
-  get language(): SpeechEnumPreference<LanguageMode> { return this.speech.language; }
-  get segmentation(): SpeechEnumPreference<Segmentation> { return this.speech.segmentation; }
-  get reconstruct(): SpeechBooleanPreference { return this.speech.reconstruct; }
+  get format(): SpeechEnumPreference<ExtractionFormat> {
+    const preference = this.speech.format;
+    return this.speechOnly(preference, options => new SpeechEnumPreference({ ...options, supportedValues: preference.supportedValues }));
+  }
+
+  get interruptions(): SpeechPreference<Partial<Record<GndRole, Interruption>>> {
+    return this.speechOnly(this.speech.interruptions, options => new SpeechPreference(options));
+  }
+
+  get verbosity(): SpeechEnumPreference<VerbosityPreset> {
+    const preference = this.speech.verbosity;
+    return this.speechOnly(preference, options => new SpeechEnumPreference({ ...options, supportedValues: preference.supportedValues }));
+  }
+
+  get skip(): StringArrayPreference {
+    return this.speechOnly(this.speech.skip, options => new StringArrayPreference(options));
+  }
+
+  get contextualize(): StringArrayPreference {
+    return this.speechOnly(this.speech.contextualize, options => new StringArrayPreference(options));
+  }
+
+  get language(): SpeechEnumPreference<LanguageMode> {
+    const preference = this.speech.language;
+    return this.speechOnly(preference, options => new SpeechEnumPreference({ ...options, supportedValues: preference.supportedValues }));
+  }
+
+  get segmentation(): SpeechEnumPreference<Segmentation> {
+    const preference = this.speech.segmentation;
+    return this.speechOnly(preference, options => new SpeechEnumPreference({ ...options, supportedValues: preference.supportedValues }));
+  }
+
+  get reconstruct(): SpeechBooleanPreference {
+    return this.speechOnly(this.speech.reconstruct, options => new SpeechBooleanPreference(options));
+  }
+
   get pauseDuration(): SpeechRangePreference<number> { return this.speech.pauseDuration; }
   get rate(): SpeechRangePreference<number> { return this.speech.rate; }
-  get pitch(): SpeechRangePreference<number> { return this.speech.pitch; }
+
+  get pitch(): SpeechRangePreference<number> {
+    const preference = this.speech.pitch;
+    return this.speechOnly(preference, options => new SpeechRangePreference({ ...options, supportedRange: preference.supportedRange, step: preference.step }));
+  }
+
   get volume(): SpeechRangePreference<number> { return this.speech.volume; }
 
-  get voice(): SpeechPreference<VoicePreference> { return this.speech.voice; }
+  get voice(): SpeechPreference<VoicePreference> {
+    return this.speechOnly(this.speech.voice, options => new SpeechPreference(options));
+  }
 
   get autoPause(): EnumPreference<ReadAloudAutoPause> {
     return new EnumPreference<ReadAloudAutoPause>({
       initialValue: this.own.autoPause,
       effectiveValue: this.settings.autoPause,
-      isEffective: this.layout === Layout.fixed || this.settings.autoPause !== ReadAloudAutoPause.spread &&
-        (this.layout === Layout.reflowable || this.settings.autoPause !== ReadAloudAutoPause.page),
+      // Media overlays don't mark blocks.
+      isEffective: (!this.settings.mediaOverlay || this.settings.autoPause !== ReadAloudAutoPause.block) &&
+        (this.layout === Layout.fixed || this.settings.autoPause !== ReadAloudAutoPause.spread &&
+        (this.layout === Layout.reflowable || this.settings.autoPause !== ReadAloudAutoPause.page)),
       onChange: (newValue) => {
         this.updatePreference("autoPause", newValue ?? null);
       },
@@ -118,7 +182,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
     return new Preference<string>({
       initialValue: this.own.primaryLanguageOverride,
       effectiveValue: this.settings.primaryLanguageOverride,
-      isEffective: true,
+      isEffective: !this.settings.mediaOverlay,
       onChange: (newValue) => {
         this.updatePreference("primaryLanguageOverride", newValue ?? null);
       }
@@ -165,6 +229,17 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       isEffective: true,
       onChange: (newValue) => {
         this.updatePreference("readFromPointer", newValue ?? null);
+      }
+    });
+  }
+
+  get mediaOverlay(): BooleanPreference {
+    return new BooleanPreference({
+      initialValue: this.own.mediaOverlay,
+      effectiveValue: this.settings.mediaOverlay,
+      isEffective: true,
+      onChange: (newValue) => {
+        this.updatePreference("mediaOverlay", newValue ?? null);
       }
     });
   }

@@ -1,4 +1,4 @@
-import { Layout, Locator, getCssSelector } from "@readium/shared";
+import { Layout, Locator, Publication, getCssSelector } from "@readium/shared";
 import { FrameClickEvent, PointedPieceRule, TextLayout } from "@readium/navigator-html-injectables";
 import {
     createLocator,
@@ -13,6 +13,7 @@ import {
     resolveUtteranceLocate,
     resolveUtteranceSourceText,
     sortVoicesByRegions,
+    SpeechDefaults,
     SpeechPreferences,
     SpeechPreferencesEditor,
     SpeechSettings,
@@ -67,7 +68,6 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     private pausedBefore?: PausedPosition;
     // Auto-paused before this fixed-layout page, not displayed then: playback resumes once the reader turns to it.
     private awaitedHref?: string;
-    private displayed: string[];
     // Speech stopped while following the next utterance, to tell whether that reaches new columns.
     private turning?: TurningPosition;
     // The spoken utterance was followed onto other columns, so "page" pauses at its end.
@@ -110,7 +110,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         this.turns = host.turns;
         this.pool = new GuidedNavigationPool(navigator.publication, configuration.provider ?? new PublicationGuidedNavigationProvider(navigator.publication));
         this.units = new ReadingUnits(navigator);
-        const contentLanguages = this.contentLanguages();
+        const contentLanguages = ReadAloudSpeechManager.contentLanguagesOf(navigator.publication);
         this.ownsEngine = !configuration.engine;
         if (configuration.engine) {
             this.engine = configuration.engine;
@@ -127,14 +127,21 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
             segmentationOverrides: configuration.segmentationOverrides,
             substitutions: configuration.substitutions,
             preferences: ReadAloudSpeechManager.speechPreferences(preferences, contentLanguages[0]),
-            defaults: ReadAloudSpeechManager.speechPreferences({
-                ...defaults.speech,
-                autoPause: defaults.autoPause,
-                primaryLanguageOverride: defaults.primaryLanguageOverride
-            }, contentLanguages[0]),
+            defaults: ReadAloudSpeechManager.speechDefaults(defaults, contentLanguages[0]),
         });
-        this.displayed = navigator.viewport?.readingOrder ?? [];
         this.listen();
+    }
+
+    /** Speech's settings for `preferences`, without a speech engine, e.g. while media overlays are read. */
+    static settingsOf(publication: Publication, preferences: ReadAloudPreferences, defaults: ReadAloudDefaults): SpeechSettings {
+        const language = ReadAloudSpeechManager.contentLanguagesOf(publication)[0];
+        return new SpeechSettings(ReadAloudSpeechManager.speechPreferences(preferences, language), new SpeechDefaults(ReadAloudSpeechManager.speechDefaults(defaults, language)));
+    }
+
+    /** Speech's editor for `preferences`, without a speech engine. */
+    static preferencesEditorOf(publication: Publication, preferences: ReadAloudPreferences, defaults: ReadAloudDefaults): SpeechPreferencesEditor {
+        const language = ReadAloudSpeechManager.contentLanguagesOf(publication)[0];
+        return new SpeechPreferencesEditor(ReadAloudSpeechManager.speechPreferences(preferences, language), ReadAloudSpeechManager.settingsOf(publication, preferences, defaults));
     }
 
     get speechSettings(): SpeechSettings {
@@ -297,15 +304,10 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         return manager.getBrowserLanguages().map(language => language.code);
     }
 
-    getPublicationLanguages(): string[] {
-        return this.publicationLanguages(this.settings.primaryLanguageOverride);
-    }
-
     async submitPreferences(preferences: ReadAloudPreferences): Promise<void> {
         const old = this.speech.getContentQueue();
         await this.speech.submitPreferences(ReadAloudSpeechManager.speechPreferences(preferences, this.contentLanguages()[0]));
         this.host.settingsChanged();
-        if (!this.settings.detachable && this.follower.detached) this.follower.attach();
         // Speech keeps its place in a rebuilt queue only while playing or paused itself, not while stopped here.
         const held = this.pausedBefore ?? this.turning;
         if (held) {
@@ -336,6 +338,10 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
 
     isTurning(): boolean {
         return !!this.turning;
+    }
+
+    textLocator(): Locator | undefined {
+        return this.utteranceLocators[0];
     }
 
     private listen() {
@@ -722,11 +728,9 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         return this.loadUnit(() => this.units.pageAfter(unit), () => 0, true);
     }
 
-    // Moving on from the pages just before the awaited one resumes playback, however the reader gets there,
+    // Moving on from the pages next to the awaited one resumes playback, however the reader gets there,
     // unlike resizing to show it or coming back to it after moving away.
-    viewportChanged(displayed: string[]) {
-        const previous = this.displayed;
-        this.displayed = displayed;
+    viewportChanged(previous: string[], displayed: string[]) {
         const wasDetached = this.follower.detached;
         const awaited = this.awaitedHref;
         const turn = this.turns.turnOf(previous, displayed, awaited);
@@ -826,7 +830,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         this.decorate();
         // Reading on reaches the page the reader turned to.
         const reached = locators.length > 0 ? locators : [this.pageLocator()];
-        if (this.layout() === Layout.fixed && reached.some(locator => locator && this.displayed.includes(locator.href))) this.follower.setDetached(false);
+        if (this.layout() === Layout.fixed && reached.some(locator => locator && this.host.displayed().includes(locator.href))) this.follower.setDetached(false);
         const page = this.followUtterance(utterance, locators);
         if (page) locators.push(page);
         this.listeners.utteranceChanged?.({ text: utterance.plain ?? "", locators });
@@ -1061,9 +1065,13 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         return this.host.layout();
     }
 
-    // The metadata's languages, else the reader's, as voices fall back to it.
     private contentLanguages(): string[] {
-        const languages = this.navigator.publication.metadata.languages ?? [];
+        return ReadAloudSpeechManager.contentLanguagesOf(this.navigator.publication);
+    }
+
+    // The metadata's languages, else the reader's, as voices fall back to it.
+    private static contentLanguagesOf(publication: Publication): string[] {
+        const languages = publication.metadata.languages ?? [];
         return languages.length ? languages : [navigator.languages?.[0] ?? "en"];
     }
 
@@ -1072,21 +1080,33 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         return languages.length ? [...new Set([...languages, ...(navigator.languages ?? [])])] : undefined;
     }
 
-    // The override comes first, in place of the metadata's primary language it corrects.
     private publicationLanguages(primaryLanguageOverride: string | null): string[] {
-        const languages = this.navigator.publication.metadata.languages ?? [];
+        return ReadAloudSpeechManager.publicationLanguagesOf(this.navigator.publication, primaryLanguageOverride);
+    }
+
+    // The override comes first, in place of the metadata's primary language it corrects.
+    static publicationLanguagesOf(publication: Publication, primaryLanguageOverride: string | null): string[] {
+        const languages = publication.metadata.languages ?? [];
         return primaryLanguageOverride ? [primaryLanguageOverride, ...languages.slice(1)] : languages;
     }
 
     // Speech knows nothing of pages and spreads, so it never auto-pauses at them itself.
     private static speechPreferences(preferences: IReadAloudPreferences, contentLanguage: string): SpeechPreferences {
-        const { autoPause, primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, utteranceStyle, wordStyle, ...speech } = preferences;
+        const { autoPause, primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, utteranceStyle, wordStyle, ...speech } = preferences;
         const ownScope = autoPause === ReadAloudAutoPause.page || autoPause === ReadAloudAutoPause.spread;
         return new SpeechPreferences({
             ...speech,
             autoPause: ownScope ? ReadAloudAutoPause.none : autoPause,
             languageOverrides: primaryLanguageOverride ? { [contentLanguage]: primaryLanguageOverride } : null
         });
+    }
+
+    private static speechDefaults(defaults: ReadAloudDefaults, contentLanguage: string): SpeechPreferences {
+        return ReadAloudSpeechManager.speechPreferences({
+            ...defaults.speech,
+            autoPause: defaults.autoPause,
+            primaryLanguageOverride: defaults.primaryLanguageOverride
+        }, contentLanguage);
     }
 
     private setLoading(loading: boolean) {
