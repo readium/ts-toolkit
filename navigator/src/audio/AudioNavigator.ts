@@ -444,47 +444,67 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
     /**
      * Waits for the current audio to be ready to play, then seeks to seekTime
-     * unless the audio is already there.
-     * Rejects if an error event fires before the audio is ready.
+     * unless the audio is already there or cannot be sought.
+     * Rejects if an error event fires while loading or seeking.
      * Skips the seek if a newer load has replaced `load`.
      */
     private waitForLoadedAndSeeked(seekTime: number, load: TrackLoad): Promise<void> {
         return new Promise<void>((resolve, reject) => {
+            let onReady: (() => void) | null = null;
+            let onSeeked: (() => void) | null = null;
+            let onError: ((err: any) => void) | null = null;
+
+            const cleanup = () => {
+                if (onReady) { this.pool.audioEngine.off("canplaythrough", onReady); onReady = null; }
+                if (onSeeked) { this.pool.audioEngine.off("seeked", onSeeked); onSeeked = null; }
+                if (onError) { this.pool.audioEngine.off("error", onError); onError = null; }
+            };
+
+            onError = (err: any) => {
+                cleanup();
+                reject(err);
+            };
+
             const proceed = () => {
-                if (load !== this._load) {
+                if (load !== this._load || this._destroyed) {
+                    cleanup();
                     resolve();
                     return;
                 }
-                if (seekTime === this.currentTime) {
+                const duration = this.duration;
+                // seek() does nothing without a finite duration (e.g. live or unfinalized MSE streams).
+                if (!isFinite(duration)) {
+                    cleanup();
                     resolve();
                     return;
                 }
-                const onSeeked = () => {
-                    this.pool.audioEngine.off("seeked", onSeeked);
+                // Match WebAudioEngine.skip() clamping so a no-op seek never stalls waiting for seeked.
+                const target = Math.max(0, Math.min(seekTime, duration));
+                if (target === this.currentTime) {
+                    cleanup();
+                    resolve();
+                    return;
+                }
+                onSeeked = () => {
+                    cleanup();
                     resolve();
                 };
                 this.pool.audioEngine.on("seeked", onSeeked);
-                this.seek(seekTime);
+                this.seek(target);
             };
+
+            this.pool.audioEngine.on("error", onError);
 
             if (this.pool.audioEngine.isLoaded()) {
                 proceed();
                 return;
             }
 
-            const onReady = () => {
-                this.pool.audioEngine.off("canplaythrough", onReady);
-                this.pool.audioEngine.off("error", onError);
+            onReady = () => {
+                if (onReady) { this.pool.audioEngine.off("canplaythrough", onReady); onReady = null; }
                 proceed();
             };
-            const onError = (err: any) => {
-                this.pool.audioEngine.off("canplaythrough", onReady);
-                this.pool.audioEngine.off("error", onError);
-                reject(err);
-            };
-
             this.pool.audioEngine.on("canplaythrough", onReady);
-            this.pool.audioEngine.on("error", onError);
         });
     }
 
