@@ -122,6 +122,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
      * load finishes, so an older one that resolves late leaves the navigator alone.
      */
     private _load: TrackLoad | null = null;
+    private _hasLoadedInitialTrack: boolean = false;
     private _isStalled: boolean = false;
     /** Set by destroy(); stops the deferred initial load from touching a dead instance. */
     private _destroyed: boolean = false;
@@ -282,7 +283,8 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private finishLoad(load: TrackLoad, options: { trackLoaded: boolean; mediaSession?: boolean }): boolean {
         if (load !== this._load) return false;
 
-        if (options.trackLoaded) {
+        if (options.trackLoaded || !this._hasLoadedInitialTrack) {
+            this._hasLoadedInitialTrack = true;
             this.listeners.trackLoaded(this.pool.audioEngine.getMediaElement());
             if (load !== this._load) return false;
         }
@@ -545,6 +547,9 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             if (wasAutoPlay && !this._settings.autoPlay) {
                 // The listener turned autoPlay off; stop whichever load is current.
                 this.pause();
+            } else if (!wasAutoPlay && this._settings.autoPlay && this._load) {
+                // The listener turned autoPlay on; play whichever load is current.
+                this._load.play = true;
             } else if (!wasAutoPlay && !this._load?.play) {
                 // Playback stops here because autoPlay was off (unless the listener called play()).
                 this.listeners.pause(this.currentLocator);
