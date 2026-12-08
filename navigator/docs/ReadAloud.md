@@ -1,6 +1,6 @@
 # Read Aloud
 
-`ReadAloudNavigator` reads a publication aloud with a [`@readium/speech`](https://github.com/readium/speech) engine, alongside the navigator displaying it. The utterance and the word being spoken are highlighted, and the navigator follows them, turning pages as needed.
+`ReadAloudNavigator` reads a publication aloud with a [`@readium/speech`](https://github.com/readium/speech) engine, or plays its [media overlays](#media-overlays), alongside the navigator displaying it. The utterance and the word being spoken are highlighted, and the navigator follows them, turning pages as needed.
 
 ## Creating a ReadAloudNavigator
 
@@ -26,7 +26,7 @@ const readAloud = new ReadAloudNavigator(navigator, {
 });
 ```
 
-It speaks with `@readium/speech`'s `WebSpeechEngine`, with the voices of the publication's languages and the reader's.
+It speaks with `@readium/speech`'s `WebSpeechEngine`, with the voices of the publication's languages and the reader's. The engine is created once speech is first used.
 
 `error` receives an `ErrorEventDetail` when the engine fails to speak, its `recoverable` being `true` when the engine never reached its server or API, e.g. offline, or what was thrown when a resource can't be loaded for reading.
 
@@ -86,6 +86,44 @@ const readAloud = new ReadAloudNavigator(navigator, listeners, {
 
 A custom `segmenter` is given only the `suppressions` of this configuration: apply `builtInSuppressions` in it to keep the built-in ones. See [`contextualizationOverrides`](https://github.com/readium/speech/blob/main/docs/Playback.md#contextualizationoverrides) and [`segmentationOverrides`](https://github.com/readium/speech/blob/main/docs/Playback.md#segmentationoverrides) in `@readium/speech`'s documentation.
 
+## Media overlays
+
+Given the publication's [media overlays](./MediaOverlays.md) in the `mediaOverlays` configuration, `ReadAloudNavigator` plays them in place of speech while the `mediaOverlay` preference is on. Without them, speech reads.
+
+```ts
+import { MediaOverlays } from "@readium/navigator";
+
+const readAloud = new ReadAloudNavigator(navigator, listeners, {
+  mediaOverlays: await MediaOverlays.load(publication),
+  defaults: { mediaOverlay: true }
+});
+```
+
+The audio drives playback, through the audio reading order of the media overlays, and the text follows it, back and forth between the pages of a spread or across resources. Resources without media overlays are never reached. See [How they play](./MediaOverlays.md#how-they-play).
+
+The text range being read is highlighted with `utteranceStyle`, and the text in it with `wordStyle`. Outside a text range, the text is highlighted with `utteranceStyle`. Nothing is highlighted while the audio is outside every clip. `utteranceChanged` receives the text range, or the text outside one, and `wordChanged` the text in a text range. `next()` and `previous()` move by text range, or by text outside one.
+
+Playing starts from the text at the locator, else from the first text of its resource, else of the next resource with media overlays. `startInViewport`, `readFromPointer()`, moving away, `autoPause`, `pauseDuration`, `rate` and `volume` apply as they do for speech, except:
+
+- `autoPause: "block"` has no effect, as media overlays don't mark blocks.
+- `readFromPointer()` reads from the text pressed, without `readFromPointerRules`.
+- `rate` is limited to the 0.5–4 the audio element supports.
+- Speech's own preferences (`voice`, `pitch`, `format`, `interruptions`, `verbosity`, `skip`, `contextualize`, `language`, `segmentation`, `reconstruct`) and `primaryLanguageOverride` have no effect.
+
+Turning `mediaOverlay` on or off while playing goes on from the same text with the other.
+
+With the `classNames` preference, the publication's `activeClass` goes on the text being read, in place of the highlights, and its `playbackActiveClass` on the text's document while playing. When the publication has no `activeClass`, give both in the `mediaOverlayClassNames` configuration:
+
+```ts
+const readAloud = new ReadAloudNavigator(navigator, listeners, {
+  mediaOverlays,
+  mediaOverlayClassNames: { activeClass: "reading", playbackActiveClass: "playing" },
+  defaults: { mediaOverlay: true, classNames: true }
+});
+```
+
+Class names are supported by `EpubNavigator` and `WebPubNavigator`.
+
 ## Playback
 
 ```ts
@@ -93,8 +131,8 @@ await readAloud.play();        // From the navigator's current position, or resu
 await readAloud.play(locator); // From a given locator
 readAloud.pause();
 readAloud.stop();
-await readAloud.next();        // Next utterance
-await readAloud.previous();    // Previous utterance
+await readAloud.next();        // Next utterance, or text range with media overlays
+await readAloud.previous();    // Previous utterance, or text range with media overlays
 readAloud.state;               // "idle" | "loading" | "ready" | "playing" | "paused"
 await readAloud.destroy();
 ```
@@ -186,9 +224,11 @@ It has the preferences of `@readium/speech` (`rate`, `pitch`, `volume`, `verbosi
 - `keepCentered`: whether, when scrolled, the spoken line is kept in the middle of the frame rather than followed once it goes out of view, `false` by default.
 - `detachable`: whether the reader can move away while reading aloud, `true` by default. See [Moving away while reading](#moving-away-while-reading).
 - `readFromPointer`: whether `readFromPointer()` starts reading from a click or tap, `true` by default. See [Reading from a click or tap](#reading-from-a-click-or-tap).
+- `mediaOverlay`: whether the media overlays given in the `mediaOverlays` configuration are played in place of speech, `false` by default. See [Media overlays](#media-overlays).
+- `classNames`: whether, with media overlays, the publication's `activeClass` and `playbackActiveClass` are applied, `false` by default. See [Media overlays](#media-overlays).
 - `utteranceStyle` and `wordStyle`: the [decoration style](./epub/Decorations.md) of the utterance and the word being spoken, `false` to not decorate them. A custom template is used by registering it in the `EpubNavigator` or `WebPubNavigator` configuration's `decoratorConfig.decorationTemplates` and referencing it by name, e.g. `{ type: "myTemplate" }`.
 
-Decorations are applied in the `readaloud-utterance` and `readaloud-word` groups.
+Decorations are applied in the `readaloud-utterance` and `readaloud-word` groups, and class names in the `readaloud-active` and `readaloud-playback-active` groups.
 
 By default, content is read sentence by sentence (`segmentation: "sentence"`), each element on its own. With `reconstruct: true`, a sentence split across elements and pages, e.g. fixed-layout text fragments, is read as one. With `"structure"`, every element is read on its own, whatever its sentence count.
 
