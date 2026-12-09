@@ -2,6 +2,7 @@ import { normalizeWhitespace } from "./text.ts";
 import type { GndRole } from "./types.ts";
 import { isAriaHidden, isInlineTag } from "./dom.ts";
 import { nodeLanguage, sharedLanguage } from "./language.ts";
+import { remainingRowsInGroup } from "./roles.ts";
 
 function nodeIsHidden(el: Element): boolean {
   if (isAriaHidden(el)) return true;
@@ -193,25 +194,24 @@ export const skippedElements = new Set([
 
 const spanningRoles = new Set<GndRole>(["cell", "columnheader", "rowheader"]);
 
-// The rows from `row` to the end of its row group.
-function remainingRows(row: Element | null): number {
-  let count = 0;
-  for (let r = row; r; r = r.nextElementSibling) if (r.tagName.toLowerCase() === "tr") count++;
-  return count;
+// HTML's rules for parsing non-negative integers, which allow a leading "+" and trailing garbage.
+function parseNonNegativeInteger(value: string | null): number | undefined {
+  const match = /^[\t\n\f\r ]*([+-]?)(\d+)/.exec(value ?? "");
+  if (!match) return undefined;
+  const n = parseInt(match[2], 10);
+  return match[1] === "-" && n > 0 ? undefined : n;
 }
 
-// HTML's colspan/rowspan on <td>/<th>, else aria-colspan/aria-rowspan. A span of 1 is left out.
+/**
+ * HTML's colspan/rowspan on <td>/<th>, else aria-colspan/aria-rowspan. A span of 1 is left out.
+ * HTML clamps colspan to 1000 and rowspan to 65534, a colspan of 0 is 1, and a rowspan of 0 spans the rest of the row group.
+ */
 export function extractNodeSpans(el: Element, roles: GndRole[]): { colspan?: number; rowspan?: number } {
   if (!roles.some((role) => spanningRoles.has(role))) return {};
   const html = ["td", "th"].includes(el.tagName.toLowerCase());
-  const span = (attribute: string, max: number, zero = 1) => {
-    const match = /^\s*(\d+)/.exec(el.getAttribute(html ? attribute : `aria-${attribute}`) ?? "");
-    const value = match ? Math.min(parseInt(match[1], 10), max) || zero : 1;
-    return value > 1 ? value : undefined;
-  };
-  // HTML clamps colspan to 1000 and rowspan to 65534, and rowspan="0" spans the rest of the row group.
-  return {
-    colspan: span("colspan", html ? 1000 : Infinity),
-    rowspan: span("rowspan", html ? 65534 : Infinity, html ? remainingRows(el.parentElement) : 1),
-  };
+  const read = (attribute: string) => parseNonNegativeInteger(el.getAttribute(html ? attribute : `aria-${attribute}`));
+  const colspan = Math.min(read("colspan") || 1, html ? 1000 : Infinity);
+  let rowspan = Math.min(read("rowspan") ?? 1, html ? 65534 : Infinity);
+  if (rowspan === 0) rowspan = remainingRowsInGroup(el);
+  return { colspan: colspan > 1 ? colspan : undefined, rowspan: rowspan > 1 ? rowspan : undefined };
 }

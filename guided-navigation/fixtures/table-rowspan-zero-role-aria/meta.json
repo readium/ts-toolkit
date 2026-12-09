@@ -1,0 +1,8 @@
+{
+  "id": "table-rowspan-zero-role-aria",
+  "description": "An ARIA rowheader with aria-rowspan=\"0\" spans the rest of its row group, here the table's three rows, so it carries the table extension's rowspan of 3. See table-rowspan-zero-html-native for rowspan=\"0\"",
+  "role": "table",
+  "rolesCovered": ["table", "row", "rowheader", "cell"],
+  "sourceRef": "https://www.w3.org/TR/wai-aria-1.2/#aria-rowspan",
+  "inputKind": "fragment"
+}

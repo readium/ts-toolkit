@@ -247,8 +247,9 @@ export const nonSelfNestingRoles: ReadonlySet<GndRole> = new Set([
 
 // ARIA presentational inheritance: only a presentational <table>'s own
 // required owned elements without an explicit role inherit it.
-const tableOwnedTags = new Set(["thead", "tbody", "tfoot", "tr", "td", "th"]);
-const tableOwnedIntermediateTags = new Set(["tr", "thead", "tbody", "tfoot"]);
+const rowGroupTags = new Set(["thead", "tbody", "tfoot"]);
+const tableOwnedTags = new Set([...rowGroupTags, "tr", "td", "th"]);
+const tableOwnedIntermediateTags = new Set([...rowGroupTags, "tr"]);
 
 // Role tokens compare case-insensitively.
 function roleTokens(el: Element): string[] {
@@ -290,24 +291,43 @@ function isRowElement(el: Element): boolean {
   return el.tagName.toLowerCase() === "tr" || hasRole(el, "row");
 }
 
-// Unscoped <th> fallback: first row -> columnheader, else -> rowheader.
-// Walks ancestors by tag/role instead of `closest("table")` — an ARIA-only
-// table (role="grid"/"table", no literal <table> tag) has no HTML tag to
-// find, only its structural descendants.
-function isFirstRowOfTable(tr: Element): boolean {
-  let container: Element | null = null;
-  for (let p = tr.parentElement; p; p = p.parentElement) {
-    if (isTableContainer(p)) {
-      container = p;
-      break;
-    }
-  }
-  if (!container) return false;
+function isRowGroup(el: Element): boolean {
+  return rowGroupTags.has(el.tagName.toLowerCase()) || hasRole(el, "rowgroup");
+}
 
-  const walker = container.ownerDocument.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, {
-    acceptNode: (n) => (isRowElement(n as Element) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+// By tag/role rather than `closest()`: an ARIA-only table has no HTML tag to find.
+function closestAncestor(el: Element, test: (el: Element) => boolean): Element | null {
+  for (let p = el.parentElement; p; p = p.parentElement) if (test(p)) return p;
+  return null;
+}
+
+// The rows of `container` in document order; with `ownGroup`, only those not in a nested row group or table.
+function rowWalker(container: Element, ownGroup: boolean): TreeWalker {
+  return container.ownerDocument.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (n) => {
+      const el = n as Element;
+      if (ownGroup && (isTableContainer(el) || isRowGroup(el))) return NodeFilter.FILTER_REJECT;
+      return isRowElement(el) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    },
   });
-  return walker.nextNode() === tr;
+}
+
+/** The rows from a cell's own row to the end of its row group, for a rowspan of 0. */
+export function remainingRowsInGroup(cell: Element): number {
+  const row = closestAncestor(cell, (el) => isRowElement(el) || isTableContainer(el));
+  const group = row && isRowElement(row) ? closestAncestor(row, (el) => isRowGroup(el) || isTableContainer(el)) : null;
+  if (!row || !group) return 1;
+  const walker = rowWalker(group, true);
+  walker.currentNode = row;
+  let count = 1;
+  while (walker.nextNode()) count++;
+  return count;
+}
+
+// Unscoped <th> fallback: first row -> columnheader, else -> rowheader.
+function isFirstRowOfTable(tr: Element): boolean {
+  const container = closestAncestor(tr, isTableContainer);
+  return !!container && rowWalker(container, false).nextNode() === tr;
 }
 
 /**
@@ -370,7 +390,7 @@ export function extractNodeRoles(el: Element): GndRole[] {
 
   if (inheritsTablePresentation(el, tagName)) {
     // A presentational row group carries nothing over its rows.
-    return ["thead", "tbody", "tfoot"].includes(tagName) ? [] : ["presentation"];
+    return rowGroupTags.has(tagName) ? [] : ["presentation"];
   }
 
   // Based on element type. The element's own role comes first, followed by the

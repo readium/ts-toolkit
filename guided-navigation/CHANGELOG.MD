@@ -10,7 +10,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 ### Added
 
 - `tableHead` and `tableFooter` roles from `<thead>` and `<tfoot>`, and `tableBody` from a `<tbody>` beside either of them, holding their rows. A `<tbody>` alone stays transparent, as HTML parsing adds one to every table
-- A `cell`, `columnheader` or `rowheader` spanning several columns or rows carries the [table extension](https://github.com/readium/guided-navigation/blob/main/extensions/table.md)'s `colspan` or `rowspan`, from `colspan`/`rowspan` on `<td>` and `<th>`, else `aria-colspan`/`aria-rowspan`. `rowspan="0"` spans the rest of the row group, as in HTML
+- A `cell`, `columnheader` or `rowheader` spanning several columns or rows carries the [table extension](https://github.com/readium/guided-navigation/blob/main/extensions/table.md)'s `colspan` or `rowspan`, from `colspan`/`rowspan` on `<td>` and `<th>`, else `aria-colspan`/`aria-rowspan`. A `rowspan` or `aria-rowspan` of 0 spans the rest of the row group
 
 ## [1.6.0] – 2026-12-03
 

@@ -3263,7 +3263,17 @@
     "id": "table-rowspan-zero-html-native",
     "dir": "table-rowspan-zero-html-native",
     "role": "table",
-    "description": "A rowheader with rowspan=\"0\" spans the rest of its row group, here three rows, so it carries the table extension's rowspan of 3",
+    "description": "A rowheader with rowspan=\"0\" spans the rest of its row group, here three rows, so it carries the table extension's rowspan of 3. See table-rowspan-zero-role-aria for aria-rowspan=\"0\"",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-rowspan-zero-role-aria",
+    "dir": "table-rowspan-zero-role-aria",
+    "role": "table",
+    "description": "An ARIA rowheader with aria-rowspan=\"0\" spans the rest of its row group, here the table's three rows, so it carries the table extension's rowspan of 3. See table-rowspan-zero-html-native for rowspan=\"0\"",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
