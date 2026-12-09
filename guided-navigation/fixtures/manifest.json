@@ -3260,6 +3260,16 @@
     }
   },
   {
+    "id": "table-rowspan-zero-html-native",
+    "dir": "table-rowspan-zero-html-native",
+    "role": "table",
+    "description": "A rowheader with rowspan=\"0\" spans the rest of its row group, here three rows, so it carries the table extension's rowspan of 3",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "table-sectioning",
     "dir": "table-sectioning",
     "role": "table",

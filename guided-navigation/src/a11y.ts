@@ -193,15 +193,25 @@ export const skippedElements = new Set([
 
 const spanningRoles = new Set<GndRole>(["cell", "columnheader", "rowheader"]);
 
-// HTML's colspan/rowspan on <td>/<th>, else aria-colspan/aria-rowspan. A span of 1, or rowspan="0", is left out.
+// The rows from `row` to the end of its row group.
+function remainingRows(row: Element | null): number {
+  let count = 0;
+  for (let r = row; r; r = r.nextElementSibling) if (r.tagName.toLowerCase() === "tr") count++;
+  return count;
+}
+
+// HTML's colspan/rowspan on <td>/<th>, else aria-colspan/aria-rowspan. A span of 1 is left out.
 export function extractNodeSpans(el: Element, roles: GndRole[]): { colspan?: number; rowspan?: number } {
   if (!roles.some((role) => spanningRoles.has(role))) return {};
   const html = ["td", "th"].includes(el.tagName.toLowerCase());
-  const span = (attribute: string, max: number) => {
+  const span = (attribute: string, max: number, zero = 1) => {
     const match = /^\s*(\d+)/.exec(el.getAttribute(html ? attribute : `aria-${attribute}`) ?? "");
-    const value = match ? Math.min(parseInt(match[1], 10), max) : 1;
+    const value = match ? Math.min(parseInt(match[1], 10), max) || zero : 1;
     return value > 1 ? value : undefined;
   };
-  // HTML clamps colspan to 1000 and rowspan to 65534.
-  return { colspan: span("colspan", html ? 1000 : Infinity), rowspan: span("rowspan", html ? 65534 : Infinity) };
+  // HTML clamps colspan to 1000 and rowspan to 65534, and rowspan="0" spans the rest of the row group.
+  return {
+    colspan: span("colspan", html ? 1000 : Infinity),
+    rowspan: span("rowspan", html ? 65534 : Infinity, html ? remainingRows(el.parentElement) : 1),
+  };
 }
