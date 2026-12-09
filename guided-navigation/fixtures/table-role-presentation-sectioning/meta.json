@@ -1,0 +1,8 @@
+{
+  "id": "table-role-presentation-sectioning",
+  "description": "In a <table role=\"presentation\">, <thead> and <tbody> inherit presentation like its rows and cells, so they are no tableHead or tableBody and their rows are the table's children",
+  "role": "presentation",
+  "rolesCovered": ["presentation", "row", "columnheader", "cell"],
+  "sourceRef": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/presentation_role",
+  "inputKind": "fragment"
+}

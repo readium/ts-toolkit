@@ -1,6 +1,6 @@
 {
   "id": "table-colspan-role-aria",
-  "description": "An ARIA columnheader with aria-colspan=\"2\" spanning two data columns — same as table-colspan-html-native's native colspan, aria-colspan is not read or tracked at all either, confirmed via the explicit-ARIA encoding",
+  "description": "A columnheader with aria-colspan=\"2\" carries the table extension's columnspan property; the spanned columns are left as they are",
   "role": "table",
   "rolesCovered": [
     "table",
@@ -8,6 +8,6 @@
     "columnheader",
     "cell"
   ],
-  "sourceRef": "https://github.com/readium/guided-navigation/tree/main/examples/read-aloud",
+  "sourceRef": "https://github.com/readium/guided-navigation/blob/main/extensions/table.md",
   "inputKind": "fragment"
 }

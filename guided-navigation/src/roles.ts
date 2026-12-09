@@ -181,6 +181,8 @@ const simpleElementTypeRoles: Record<string, GndRole> = {
   hr: "separator",
   summary: "summary",
   table: "table",
+  thead: "tableHead",
+  tfoot: "tableFooter",
   dfn: "term",
   dt: "term",
   video: "video",
@@ -236,13 +238,16 @@ export const nonSelfNestingRoles: ReadonlySet<GndRole> = new Set([
   "sound",
   "subtitle",
   "summary",
+  "tableBody",
+  "tableFooter",
+  "tableHead",
   "term",
   "toc",
 ]);
 
 // ARIA presentational inheritance: only a presentational <table>'s own
 // required owned elements without an explicit role inherit it.
-const tableOwnedTags = new Set(["tr", "td", "th"]);
+const tableOwnedTags = new Set(["thead", "tbody", "tfoot", "tr", "td", "th"]);
 const tableOwnedIntermediateTags = new Set(["tr", "thead", "tbody", "tfoot"]);
 
 // Role tokens compare case-insensitively.
@@ -364,7 +369,8 @@ export function extractNodeRoles(el: Element): GndRole[] {
   }
 
   if (inheritsTablePresentation(el, tagName)) {
-    return ["presentation"];
+    // A presentational row group carries nothing over its rows.
+    return ["thead", "tbody", "tfoot"].includes(tagName) ? [] : ["presentation"];
   }
 
   // Based on element type. The element's own role comes first, followed by the
@@ -391,6 +397,9 @@ export function extractNodeRoles(el: Element): GndRole[] {
         }
       }
     }
+  } else if (tagName === "tbody") {
+    // HTML parsing adds a <tbody> to every table, so only one beside a <thead> or <tfoot> is known to be in the markup.
+    if (el.parentElement?.querySelector(":scope > thead, :scope > tfoot")) add("tableBody");
   } else {
     const mapped = simpleElementTypeRoles[tagName];
     if (mapped) add(mapped);

@@ -3,6 +3,7 @@ import type { GndRole } from "./types.ts";
 import { extractNodeRoles } from "./roles.ts";
 import {
   extractNodeAria,
+  extractNodeSpans,
   normalizedNodeText,
   convertElementToSSMLTag,
   skippedElements,
@@ -311,6 +312,9 @@ export class Converter {
     const cur = this.current.object;
     if (roles.length > 0) cur.role = roles;
     setNameAndDescription(cur, name, description);
+    const { colspan, rowspan } = extractNodeSpans(el, roles);
+    if (colspan) cur.colspan = colspan;
+    if (rowspan) cur.rowspan = rowspan;
     const id = el.getAttribute("id");
     if (id) cur.id = id;
 

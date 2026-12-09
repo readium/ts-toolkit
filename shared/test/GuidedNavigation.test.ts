@@ -163,6 +163,17 @@ describe('GuidedNavigation Tests', () => {
       expect(obj?.description).toBeUndefined();
     });
 
+    it('keeps additional properties and serializes them back', () => {
+      const json = { text: { plain: 'Hello' }, 'https://example.com/guided/readingLevel': 3 };
+      const obj = GuidedNavigationObject.deserialize(json);
+      expect(obj?.otherProperties).toEqual({ 'https://example.com/guided/readingLevel': 3 });
+      expect(obj?.serialize()).toEqual(json);
+    });
+
+    it('has no additional properties when there are none', () => {
+      expect(GuidedNavigationObject.deserialize({ text: 'Hello' })?.otherProperties).toBeUndefined();
+    });
+
     it('accepts JSON with only children', () => {
       const obj = GuidedNavigationObject.deserialize({ children: [{ text: 'Child' }] });
       expect(obj?.children).toHaveLength(1);

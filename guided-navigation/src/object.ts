@@ -1,4 +1,4 @@
-import { GuidedNavigationObject } from "@readium/shared";
+import { GuidedNavigationObject, TABLE_COLSPAN, TABLE_ROWSPAN } from "@readium/shared";
 import type { GndRole } from "./types.ts";
 import { nonSelfNestingRoles } from "./roles.ts";
 import { type TextBuilder, textIsEmpty, finalizeText } from "./text.ts";
@@ -14,6 +14,8 @@ export interface ObjBuilder {
   children?: ObjBuilder[];
   name?: string;
   description?: string;
+  colspan?: number;
+  rowspan?: number;
 }
 
 export function setNameAndDescription(o: ObjBuilder, name: string | null, description: string | null): void {
@@ -138,6 +140,9 @@ function hasRequiredContent(o: ObjBuilder): boolean {
 }
 
 export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigationObject {
+  const otherProperties: { [key: string]: number } = {};
+  if (o.colspan) otherProperties[TABLE_COLSPAN] = o.colspan;
+  if (o.rowspan) otherProperties[TABLE_ROWSPAN] = o.rowspan;
   return new GuidedNavigationObject({
     id: o.id || undefined,
     textref: o.textref || undefined,
@@ -149,5 +154,6 @@ export function finalizeToGuidedNavigationObject(o: ObjBuilder): GuidedNavigatio
     children: o.children && o.children.length > 0 ? o.children.map(finalizeToGuidedNavigationObject) : undefined,
     name: o.name || undefined,
     description: o.description || undefined,
+    otherProperties: Object.keys(otherProperties).length > 0 ? otherProperties : undefined,
   });
 }

@@ -138,6 +138,13 @@ export class GuidedNavigationObject {
   /** Accessible description, as defined by https://www.w3.org/TR/accname-1.2/ */
   public readonly description?: string;
 
+  /** Properties not mapped above, such as URI-named extension properties. */
+  public readonly otherProperties?: { [key: string]: any };
+
+  private static readonly mappedProperties = [
+    'id', 'audioref', 'children', 'imgref', 'role', 'text', 'textref', 'videoref', 'name', 'description'
+  ];
+
     /**
      * Creates a [GuidedNavigation] object.
     */
@@ -152,6 +159,7 @@ export class GuidedNavigationObject {
         videoref?: string;
         name?: string;
         description?: string;
+        otherProperties?: { [key: string]: any };
     }) {
         this.id = values.id;
         this.audioref = values.audioref;
@@ -163,6 +171,7 @@ export class GuidedNavigationObject {
         this.videoref = values.videoref;
         this.name = values.name;
         this.description = values.description;
+        this.otherProperties = values.otherProperties;
     }
 
     /**
@@ -195,6 +204,9 @@ export class GuidedNavigationObject {
         if (!json) return undefined;
 
         const children = GuidedNavigationObject.deserializeArray(json.children);
+        const properties: { [key: string]: any } = Object.assign({}, json);
+        GuidedNavigationObject.mappedProperties.forEach(x => delete properties[x]);
+        const otherProperties = Object.keys(properties).length > 0 ? properties : undefined;
         const obj = new GuidedNavigationObject({
             id: typeof json.id === 'string' ? json.id : undefined,
             audioref: json.audioref,
@@ -207,7 +219,8 @@ export class GuidedNavigationObject {
             textref: json.textref,
             videoref: json.videoref,
             name: typeof json.name === 'string' && json.name !== '' ? json.name : undefined,
-            description: typeof json.description === 'string' && json.description !== '' ? json.description : undefined
+            description: typeof json.description === 'string' && json.description !== '' ? json.description : undefined,
+            otherProperties
         });
         if (
             obj.audioref === undefined &&
@@ -252,6 +265,10 @@ export class GuidedNavigationObject {
         if (this.videoref !== undefined) json.videoref = this.videoref;
         if (this.name !== undefined) json.name = this.name;
         if (this.description !== undefined) json.description = this.description;
+        if (this.otherProperties) {
+            const properties = this.otherProperties;
+            Object.keys(properties).forEach(x => (json[x] = properties[x]));
+        }
         return json;
     }
 

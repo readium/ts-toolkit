@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- `GuidedNavigationObject.otherProperties` keeps the properties it doesn't map, such as URI-named extension properties, and serializes them back
+- `getColspan` and `getRowspan` read the [table extension](https://github.com/readium/guided-navigation/blob/main/extensions/table.md)'s `colspan` and `rowspan` of a `cell`, `columnheader` or `rowheader`, with `TABLE_COLSPAN` and `TABLE_ROWSPAN` as their property names
+
 ## [2.10.0] – 2026-12-03
 
 ### Changed
