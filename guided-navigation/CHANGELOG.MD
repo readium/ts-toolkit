@@ -5,11 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
-## [Unreleased]
+## [1.7.0] – 2026-12-10
+
+### Changed
+
+- **Breaking:** a table with a `<thead>` or `<tfoot>` holds its rows in `tableHead`, `tableBody` and `tableFooter` objects, from `<thead>`, `<tbody>` and `<tfoot>`, instead of directly. A `<tbody>` with neither beside it stays transparent, as HTML parsing adds one to every table
+- Tables, row groups and rows are found by their first recognized ARIA `role`, like other roles, and `rowgroup` and `treegrid` are recognized: `role="rowgroup paragraph"` is no longer a paragraph
 
 ### Added
 
-- `tableHead` and `tableFooter` roles from `<thead>` and `<tfoot>`, and `tableBody` from a `<tbody>` beside either of them, holding their rows. A `<tbody>` alone stays transparent, as HTML parsing adds one to every table
 - A `cell`, `columnheader` or `rowheader` spanning several columns or rows carries the [table extension](https://github.com/readium/guided-navigation/blob/main/extensions/table.md)'s `colspan` or `rowspan`, from `colspan`/`rowspan` on `<td>` and `<th>`, else `aria-colspan`/`aria-rowspan`. A `rowspan` or `aria-rowspan` of 0 spans the rest of the row group
 
 ## [1.6.0] – 2026-12-03
