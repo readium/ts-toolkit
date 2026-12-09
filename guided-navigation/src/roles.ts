@@ -256,16 +256,28 @@ function roleTokens(el: Element): string[] {
   return (el.getAttribute("role") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
 }
 
-// The first recognized role token wins (WAI-ARIA), and an ARIA label or description cancels a
-// presentational role ("Presentational Roles Conflict Resolution"), with Swift's subset of global attributes.
+// Recognized ARIA roles that ariaRoles doesn't map: a heading's level comes from aria-level, and table structure has no role of its own.
+const unmappedAriaRoles = new Set(["heading", "rowgroup", "treegrid"]);
+
+// The first recognized role token wins (WAI-ARIA).
+function ariaRole(el: Element): string | undefined {
+  return roleTokens(el).find((val) => unmappedAriaRoles.has(val) || Object.hasOwn(ariaRoles, val));
+}
+
+// "presentation" or its synonym "none".
+function isPresentationalRole(role: string | undefined): boolean {
+  return role !== undefined && ariaRoles[role] === "presentation";
+}
+
+// An ARIA label or description cancels a presentational role ("Presentational Roles Conflict Resolution"),
+// with Swift's subset of global attributes.
 function isElementPresentational(el: Element): boolean {
-  const first = roleTokens(el).find((val) => val === "heading" || Object.hasOwn(ariaRoles, val));
-  if (first !== "presentation" && first !== "none") return false;
+  if (!isPresentationalRole(ariaRole(el))) return false;
   return !["aria-label", "aria-labelledby", "aria-describedby", "aria-description", "aria-details"].some((attr) => el.hasAttribute(attr));
 }
 
 function hasExplicitAriaRole(el: Element): boolean {
-  return (el.getAttribute("role") ?? "").trim() !== "";
+  return roleTokens(el).length > 0;
 }
 
 function inheritsTablePresentation(el: Element, tagName: string): boolean {
@@ -280,7 +292,7 @@ function inheritsTablePresentation(el: Element, tagName: string): boolean {
 }
 
 function hasRole(el: Element, role: string): boolean {
-  return roleTokens(el).includes(role);
+  return ariaRole(el) === role;
 }
 
 function isTableContainer(el: Element): boolean {
@@ -343,8 +355,8 @@ function computeAttrRoles(el: Element): { attrRoles: GndRole[]; presentational: 
   const presentational = isElementPresentational(el);
 
   // Only the first recognized ARIA role applies, even a cancelled presentational one.
-  const ariaRole = roleTokens(el).find((val) => val === "heading" || Object.hasOwn(ariaRoles, val));
-  if (ariaRole === "heading") {
+  const role = ariaRole(el);
+  if (role === "heading") {
     // The heading level comes from aria-level. It defaults to 2:
     // https://www.w3.org/TR/wai-aria/#heading
     let level = 2;
@@ -353,8 +365,8 @@ function computeAttrRoles(el: Element): { attrRoles: GndRole[]; presentational: 
       level = Math.min(ariaLevel, 6);
     }
     attrRoles.push(headingRoles[level - 1]);
-  } else if (ariaRole && ariaRole !== "presentation" && ariaRole !== "none") {
-    attrRoles.push(ariaRoles[ariaRole]);
+  } else if (role && Object.hasOwn(ariaRoles, role) && !isPresentationalRole(role)) {
+    attrRoles.push(ariaRoles[role]);
   }
 
   // epub:type is only meaningful (and only ever set) in XHTML documents with

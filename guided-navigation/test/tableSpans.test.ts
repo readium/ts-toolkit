@@ -52,3 +52,11 @@ test("an aria-rowspan of 0 spans the rest of its ARIA row group", () => {
 test("a <td>'s span comes from colspan, not aria-colspan", () => {
   expect(spans(td('aria-colspan="3"'))).toEqual({});
 });
+
+test("only the first recognized ARIA role makes a row group", () => {
+  const html = `<div role="table">
+    <div role="presentation rowgroup"><div role="row"><div role="rowheader" aria-rowspan="0">A</div></div><div role="row"><div role="cell">B</div></div></div>
+    <div role="row"><div role="cell">C</div></div>
+  </div>`;
+  expect(spans(html)).toEqual({ rowspan: 3 });
+});
