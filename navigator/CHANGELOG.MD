@@ -7,8 +7,13 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 ## [Unreleased]
 
+### Changed
+
+- Read aloud uses `@readium/speech` 0.27: a table's header rows are announced as "Header:" and its footer rows as "Footer:", cells spanning several columns or rows are matched to the right column header, a row header spanning several rows is read in each of them, and footer cells are read without a column header. The new `kind` entry of `contextualizationOverrides` changes that wording
+
 ### Fixed
 
+- Changing an extraction-affecting read-aloud preference while a node is read in several parts resumes at that part instead of the node's start, if the node is still read in as many parts
 - `AudioNavigator` no longer reports a pause when a track ends and the next one plays automatically
 - Pausing or stopping `AudioNavigator` while a track loads — after a track ends, during `go()`, or from a load-completion listener (`trackLoaded`, `timelineItemChanged`, `positionChanged`) — keeps it paused instead of playing once the track finishes loading, and calls the `pause` listener right away
 - `AudioNavigator` calls the `pause` listener when it was playing and loading or seeking the next track fails
