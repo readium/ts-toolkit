@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Fixed
+
+- `AudioNavigator` no longer reports a pause when a track ends and the next one plays automatically
+- Pausing or stopping `AudioNavigator` while a track loads — after a track ends, during `go()`, or from a load-completion listener (`trackLoaded`, `timelineItemChanged`, `positionChanged`) — keeps it paused instead of playing once the track finishes loading, and calls the `pause` listener right away
+- `AudioNavigator` calls the `pause` listener when it was playing and loading or seeking the next track fails
+- `AudioNavigator.play()` while a track loads calls the `play` listener right away, starts playback once loaded (including on Safari and iOS Safari), and resumes position updates
+- `AudioNavigator.isPlaying` is `true`, and `isPaused` `false`, while a track loads that will play once loaded, e.g. during an automatic track change
+- `trackEnded` listeners can now stop or start playback by calling `pause()`, `play()`, or toggling `autoPlay` (including alongside `go()`)
+- `play()` and `pause()` during overlapping `go()` calls, or a `go()` before the initial track finishes loading, apply to the newest navigation instead of being undone by an earlier load
+- Tracks without a finite duration (such as live or unfinalized MSE streams) now finish loading without stalling on a seek
+
 ## [2.18.0] – 2026-12-04
 
 ### Added
