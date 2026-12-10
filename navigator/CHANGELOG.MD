@@ -17,7 +17,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - `trackEnded` listeners can now stop or start playback by calling `pause()`, `play()`, or toggling `autoPlay` (including alongside `go()`)
 - `AudioNavigator.isPaused` and `WebAudioEngine.isPaused()` stay `true` once another track loads after a pause, e.g. from a `trackEnded` listener or before `go()`
 - `play()` and `pause()` during overlapping `go()` calls, or a `go()` before the initial track finishes loading, apply to the newest navigation instead of being undone by an earlier load
-- Tracks without a finite duration (such as live or unfinalized MSE streams) now finish loading without stalling on a seek
+- Tracks without a finite duration (such as live or unfinalized MSE streams) now finish loading without stalling on a seek, and report the position they are actually at
 
 ## [2.18.0] – 2026-12-04
 
