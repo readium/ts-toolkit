@@ -20,6 +20,25 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - Read aloud creates its speech engine once speech is first used, not with the navigator
 - Speech's own read-aloud preferences (`voice`, `pitch`, `format`, `interruptions`, `verbosity`, `skip`, `contextualize`, `language`, `segmentation`, `reconstruct` and `primaryLanguageOverride`) aren't effective while media overlays are read, nor is `autoPause` set to `block`
 
+## [2.19.0] – 2026-12-10
+
+### Changed
+
+- Read aloud uses `@readium/speech` 0.27: a table's header rows are announced as "Header:" and its footer rows as "Footer:", cells spanning several columns or rows are matched to the right column header, a row header spanning several rows is read in each of them, and footer cells are read without a column header. The new `kind` entry of `contextualizationOverrides` changes that wording
+
+### Fixed
+
+- Changing an extraction-affecting read-aloud preference while a node is read in several parts resumes at that part instead of the node's start, if the node is still read in as many parts
+- `AudioNavigator` no longer reports a pause when a track ends and the next one plays automatically
+- Pausing or stopping `AudioNavigator` while a track loads — after a track ends, during `go()`, or from a load-completion listener (`trackLoaded`, `timelineItemChanged`, `positionChanged`) — keeps it paused instead of playing once the track finishes loading, and calls the `pause` listener right away
+- `AudioNavigator` calls the `pause` listener when it was playing and loading or seeking the next track fails
+- `AudioNavigator.play()` while a track loads calls the `play` listener right away, starts playback once loaded (including on Safari and iOS Safari), and resumes position updates
+- `AudioNavigator.isPlaying` is `true`, and `isPaused` `false`, while a track loads that will play once loaded, e.g. during an automatic track change
+- `trackEnded` listeners can now stop or start playback by calling `pause()`, `play()`, or toggling `autoPlay` (including alongside `go()`)
+- `AudioNavigator.isPaused` and `WebAudioEngine.isPaused()` stay `true` once another track loads after a pause, e.g. from a `trackEnded` listener or before `go()`
+- `play()` and `pause()` during overlapping `go()` calls, or a `go()` before the initial track finishes loading, apply to the newest navigation instead of being undone by an earlier load
+- Tracks without a finite duration (such as live or unfinalized MSE streams) now finish loading without stalling on a seek, and report the position they are actually at
+
 ## [2.18.0] – 2026-12-04
 
 ### Added

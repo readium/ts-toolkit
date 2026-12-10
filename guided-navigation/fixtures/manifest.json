@@ -2890,6 +2890,16 @@
     }
   },
   {
+    "id": "table-body-alone",
+    "dir": "table-body-alone",
+    "role": "table",
+    "description": "A <tbody> with no <thead> or <tfoot> beside it is not a tableBody, as HTML parsing adds one to any table whose markup has none: its rows are the table's children",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "table-caption",
     "dir": "table-caption",
     "role": "table",
@@ -3053,7 +3063,7 @@
     "id": "table-colspan-html-native",
     "dir": "table-colspan-html-native",
     "role": "table",
-    "description": "A native columnheader with colspan=\"2\" spanning two data columns — colspan is not read or tracked at all; the second data row's two cells carry no header-association information reflecting that a single header covers both of them. Relevant to the planned cell/rowheader {header}: {value} template work, which needs real column-index tracking to get this right. See table-colspan-role-aria for the aria-colspan equivalent",
+    "description": "A columnheader with colspan=\"2\" carries the table extension's columnspan property; the spanned columns are left as they are",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -3063,7 +3073,7 @@
     "id": "table-colspan-role-aria",
     "dir": "table-colspan-role-aria",
     "role": "table",
-    "description": "An ARIA columnheader with aria-colspan=\"2\" spanning two data columns — same as table-colspan-html-native's native colspan, aria-colspan is not read or tracked at all either, confirmed via the explicit-ARIA encoding",
+    "description": "A columnheader with aria-colspan=\"2\" carries the table extension's columnspan property; the spanned columns are left as they are",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -3200,6 +3210,16 @@
     }
   },
   {
+    "id": "table-role-presentation-sectioning",
+    "dir": "table-role-presentation-sectioning",
+    "role": "presentation",
+    "description": "In a <table role=\"presentation\">, <thead> and <tbody> inherit presentation like its rows and cells, so they are no tableHead or tableBody and their rows are the table's children",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
     "id": "table-role-presentation-suppresses-the-table",
     "dir": "table-role-presentation-suppresses-the-table",
     "role": "table",
@@ -3213,7 +3233,7 @@
     "id": "table-rowgroup-role-aria",
     "dir": "table-rowgroup-role-aria",
     "role": "table",
-    "description": "An ARIA table with an explicit role=\"rowgroup\" wrapper around its rows — rowgroup is not in GND's role vocabulary at all, so the wrapper is treated as an unknown role and spliced away transparently, same as native <thead>/<tbody>/<tfoot> (see table-sectioning). Captured as a baseline confirming this is consistent across both encodings, not a native-only quirk",
+    "description": "An ARIA role=\"rowgroup\" has no Guided Navigation role, as it doesn't say whether it is a head, body or footer, so its rows are the table's children",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -3223,7 +3243,7 @@
     "id": "table-rowspan-html-native",
     "dir": "table-rowspan-html-native",
     "role": "table",
-    "description": "A native rowheader with rowspan=\"2\" spanning two data rows — rowspan is not read or tracked at all; the second row's cell carries no rowheader association even though the spanned header logically covers it too. Same relevance as table-colspan-html-native for the planned header-association work. See table-rowspan-role-aria for the aria-rowspan equivalent",
+    "description": "A rowheader with rowspan=\"2\" carries the table extension's rowspan property; the spanned rows are left as they are",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -3233,7 +3253,27 @@
     "id": "table-rowspan-role-aria",
     "dir": "table-rowspan-role-aria",
     "role": "table",
-    "description": "An ARIA rowheader with aria-rowspan=\"2\" spanning two data rows — same as table-rowspan-html-native's native rowspan, aria-rowspan is not read or tracked at all either, confirmed via the explicit-ARIA encoding",
+    "description": "A rowheader with aria-rowspan=\"2\" carries the table extension's rowspan property; the spanned rows are left as they are",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-rowspan-zero-html-native",
+    "dir": "table-rowspan-zero-html-native",
+    "role": "table",
+    "description": "A rowheader with rowspan=\"0\" spans the rest of its row group, here three rows, so it carries the table extension's rowspan of 3. See table-rowspan-zero-role-aria for aria-rowspan=\"0\"",
+    "files": {
+      "input": "input.html",
+      "gnd": "gnd.json"
+    }
+  },
+  {
+    "id": "table-rowspan-zero-role-aria",
+    "dir": "table-rowspan-zero-role-aria",
+    "role": "table",
+    "description": "An ARIA rowheader with aria-rowspan=\"0\" spans the rest of its row group, here the table's three rows, so it carries the table extension's rowspan of 3. See table-rowspan-zero-html-native for rowspan=\"0\"",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"
@@ -3243,7 +3283,7 @@
     "id": "table-sectioning",
     "dir": "table-sectioning",
     "role": "table",
-    "description": "<thead>/<tbody>/<tfoot> are transparent — their rows flatten directly into the table's children with no rowgroup role or boundary marker of any kind. GND's role vocabulary has no rowgroup role at all (not in roles.md), so this is presumed intentional (grouping is visual-only, not meaningful for read-aloud), but was previously unconfirmed by any fixture — a tfoot row like a totals row is indistinguishable from a tbody row",
+    "description": "<thead>, <tbody> and <tfoot> are tableHead, tableBody and tableFooter objects holding their rows",
     "files": {
       "input": "input.html",
       "gnd": "gnd.json"

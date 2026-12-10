@@ -11,6 +11,13 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 - `hasMediaOverlay` (link) and `hasMediaOverlays` (publication): whether a reading order resource has a media overlay, without fetching it. That is a Guided Navigation alternate with a `duration`, or served as the Readium streamer's `~readium/media-overlay.json`
 
+## [2.11.0] – 2026-12-10
+
+### Added
+
+- `GuidedNavigationObject.otherProperties` keeps the properties it doesn't map, such as URI-named extension properties, and serializes them back
+- `getColspan` and `getRowspan` read the [table extension](https://github.com/readium/guided-navigation/blob/main/extensions/table.md)'s `colspan` and `rowspan` of a `cell`, `columnheader` or `rowheader`, with `TABLE_COLSPAN` and `TABLE_ROWSPAN` as their property names
+
 ## [2.10.0] – 2026-12-03
 
 ### Changed

@@ -1,6 +1,7 @@
 export * from './accessibility/index.ts';
 export * from './encryption/index.ts';
 export * from './epub/index.ts';
+export * from './guided-navigation/index.ts';
 export * from './html/index.ts';
 export * from './opds/index.ts';
 export * from './services/index.ts';

@@ -1,0 +1,45 @@
+{
+  "role": ["table"],
+  "children": [
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["rowheader"],
+          "text": {
+            "plain": "Ada"
+          },
+          "https://readium.org/guided-navigation/extensions/table#rowspan": 3
+        },
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "Engineer"
+          }
+        }
+      ]
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "2020"
+          }
+        }
+      ]
+    },
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "London"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,12 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 - `ClassNames` module (`class_names`) adding class names to what a locator targets and removing them, in groups like decorations. Text targets (DOM ranges, text fragments, quotes) have their exact text wrapped in `span` (`tspan` in SVG) elements, unwrapped on removal; other locators target the element of their CSS selector or fragment ids, and `:root` the document element.
 
+## [2.11.3] – 2026-12-10
+
+### Changed
+
+- Republished against `@readium/guided-navigation@1.7.0`/`@readium/shared@2.11.0`
+
 ## [2.11.2] – 2026-12-03
 
 ### Changed

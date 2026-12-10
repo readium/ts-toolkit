@@ -220,6 +220,21 @@ export class WebAudioEngine implements AudioEngine {
   }
 
   /**
+   * Unlocks the media element (and suspended AudioContext, if any) during a
+   * user gesture so a deferred play() can start once loading finishes, and
+   * starts fetching on iOS Safari where load() stays idle until play().
+   */
+  public unlock(): void {
+    if (this.isPlayingValue) return;
+    if (this.audioContext?.state === "suspended") {
+      this.audioContext.resume().catch(() => {});
+    }
+    const p = this.mediaElement.play();
+    this.mediaElement.pause();
+    p?.catch(() => {});
+  }
+
+  /**
    * Pauses the currently playing audio resource.
    */
   public pause(): void {
@@ -532,7 +547,6 @@ export class WebAudioEngine implements AudioEngine {
     this.currentHref = href;
     this.mediaElement.pause();
     this.isPlayingValue = false;
-    this.isPausedValue = false;
     this.isLoadedValue = false;
     this.isLoadingValue = true;
     this.isEndedValue = false;

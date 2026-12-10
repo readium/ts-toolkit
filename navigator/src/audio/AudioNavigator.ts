@@ -93,11 +93,15 @@ export interface AudioNavigatorConfiguration {
     mseLoaderFactory?: AudioMseLoaderFactory;
 }
 
+/** A track load. Its identity tells whether a newer load replaced it. */
+interface TrackLoad {
+    /** Whether to play once the track has loaded. */
+    play: boolean;
+}
+
 export class AudioNavigator extends MediaNavigator implements Configurable<AudioSettings, AudioPreferences> {
     private readonly pub: Publication;
     private positionPollInterval: ReturnType<typeof setInterval> | null = null;
-    private navigationId: number = 0;
-    private _playIntent: boolean = false;
     private listeners: AudioNavigatorListeners;
     private currentLocation!: Locator;
 
@@ -113,8 +117,12 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private readonly _suspiciousActivityListener: ((event: Event) => void) | null = null;
     private readonly _keyboardPeripheralListener: ((event: Event) => void) | null = null;
     private readonly _contentProtection: IAudioContentProtectionConfig;
-    /** True while a track transition is in progress; suppresses spurious mid-navigation events. */
-    private _isNavigating: boolean = false;
+    /**
+     * The track load in progress, if any; media events are ignored meanwhile. Only the newest
+     * load finishes, so an older one that resolves late leaves the navigator alone.
+     */
+    private _load: TrackLoad | null = null;
+    private _hasLoadedInitialTrack: boolean = false;
     private _isStalled: boolean = false;
     /** Set by destroy(); stops the deferred initial load from touching a dead instance. */
     private _destroyed: boolean = false;
@@ -222,9 +230,10 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
         this.setupEventListeners();
 
-        this._isNavigating = true;
+        const load: TrackLoad = { play: false };
+        this._load = load;
 
-        const startInitialLoad = () => this.startInitialLoad(trackIndex, initialTime);
+        const startInitialLoad = () => this.startInitialLoad(trackIndex, initialTime, load);
         if (configuration.mediaElementSetup) {
             // Defer the initial load until the host has prepared the element
             // (e.g. attached MediaKeys for EME) so no media data is fetched or
@@ -240,7 +249,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     /** Sets the initial track on the primary element and seeks to the starting position. */
-    private startInitialLoad(trackIndex: number, initialTime: number): void {
+    private startInitialLoad(trackIndex: number, initialTime: number, load: TrackLoad): void {
         // The navigator may have been destroyed while an async
         // mediaElementSetup was pending (React StrictMode does this in dev) —
         // don't start loading media on the orphaned element.
@@ -253,20 +262,53 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         // activate the Web Audio graph for the preservePitch polyfill path.
         this.applyPreferences();
 
-        // Load and seek to initial position, then notify consumer.
-        // No cancellation needed here — the constructor runs once.
-        this.waitForLoadedAndSeeked(initialTime)
+        // Load and seek to initial position, then notify consumer. A go() before this
+        // finishes replaces the load; it then neither seeks nor plays.
+        this.waitForLoadedAndSeeked(initialTime, load)
             .then(() => {
-                this._isNavigating = false;
-                this.listeners.trackLoaded(this.pool.audioEngine.getMediaElement());
-                this._notifyTimelineChange(this.currentLocator);
-                this.listeners.positionChanged(this.currentLocator);
-                this._setupRemotePlayback();
+                if (!this._destroyed) this._setupRemotePlayback();
+                this.finishLoad(load, { trackLoaded: true });
             })
             .catch(() => {
-                this._isNavigating = false;
                 // Error already forwarded via the error event listener.
+                this.failLoad(load);
             });
+    }
+
+    /**
+     * Completes `load` if it is still current: notifies listeners while `_load` stays active so
+     * a listener's `pause()` or `go()` updates or replaces it, then starts playback if `load.play`
+     * is still set.
+     */
+    private finishLoad(load: TrackLoad, options: { trackLoaded: boolean; mediaSession?: boolean }): boolean {
+        if (load !== this._load) return false;
+
+        if (options.trackLoaded || !this._hasLoadedInitialTrack) {
+            this._hasLoadedInitialTrack = true;
+            this.listeners.trackLoaded(this.pool.audioEngine.getMediaElement());
+            if (load !== this._load) return false;
+        }
+
+        this._notifyTimelineChange(this.currentLocator);
+        if (load !== this._load) return false;
+
+        this.listeners.positionChanged(this.currentLocator);
+        if (load !== this._load) return false;
+
+        if (options.mediaSession && this._settings.enableMediaSession) {
+            this.updateMediaSessionMetadata();
+        }
+
+        this._load = null;
+        if (load.play) this.play();
+        return true;
+    }
+
+    /** Ends a load that failed. A play that was pending is reported as a pause. */
+    private failLoad(load: TrackLoad): void {
+        if (this._load !== load) return;
+        this._load = null;
+        if (load.play) this.listeners.pause(this.currentLocator);
     }
 
     get settings(): AudioSettings {
@@ -392,12 +434,14 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         return this.currentLocation;
     }
 
+    /** While a track loads, whether it will play once loaded. */
     get isPlaying(): boolean {
-        return this.pool.audioEngine.isPlaying();
+        return this._load ? this._load.play : this.pool.audioEngine.isPlaying();
     }
 
     get isPaused(): boolean {
-        return this.pool.audioEngine.isPaused();
+        // A pending play isn't paused, even if pause() was called earlier during the same load.
+        return this._load?.play ? false : this.pool.audioEngine.isPaused();
     }
 
     get duration(): number {
@@ -427,47 +471,58 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
     /**
      * Waits for the current audio to be ready to play, then seeks to seekTime
-     * unless the audio is already there.
-     * Rejects if an error event fires before the audio is ready.
-     * When navId is provided, skips the seek if that navigation has been superseded.
+     * unless the audio is already there or cannot be sought.
+     * Rejects if an error event fires while loading or seeking.
+     * Skips the seek if a newer load has replaced `load`.
      */
-    private waitForLoadedAndSeeked(seekTime: number, navId?: number): Promise<void> {
+    private waitForLoadedAndSeeked(seekTime: number, load: TrackLoad): Promise<void> {
         return new Promise<void>((resolve, reject) => {
-            const proceed = () => {
-                if (navId !== undefined && navId !== this.navigationId) {
-                    resolve();
-                    return;
-                }
-                if (seekTime === this.currentTime) {
-                    resolve();
-                    return;
-                }
-                const onSeeked = () => {
-                    this.pool.audioEngine.off("seeked", onSeeked);
-                    resolve();
-                };
-                this.pool.audioEngine.on("seeked", onSeeked);
-                this.seek(seekTime);
+            const cleanup = () => {
+                this.pool.audioEngine.off("canplaythrough", onReady);
+                this.pool.audioEngine.off("seeked", done);
+                this.pool.audioEngine.off("error", onError);
             };
+            const done = () => { cleanup(); resolve(); };
+            const onError = (err: any) => { cleanup(); reject(err); };
+
+            const proceed = () => {
+                const duration = this.duration;
+                // seek() is a no-op without a finite duration (e.g. live or unfinalized MSE streams)
+                // and clamps to [0, duration]; skip any no-op seek so we don't stall waiting for seeked.
+                const target = Math.max(0, Math.min(seekTime, duration));
+                if (load !== this._load || target === this.currentTime) {
+                    done();
+                    return;
+                }
+                if (!isFinite(duration)) {
+                    // The element stays where it is, so report that instead of the requested time.
+                    const currentTime = this.currentTime;
+                    if (seekTime !== currentTime) {
+                        this.currentLocation = this.currentLocation.copyWithLocations(new LocatorLocations({
+                            position: this.currentTrackIndex() + 1,
+                            progression: duration > 0 ? currentTime / duration : 0,
+                            fragments: [`t=${currentTime}`]
+                        }));
+                    }
+                    done();
+                    return;
+                }
+                this.pool.audioEngine.on("seeked", done);
+                this.seek(target);
+            };
+
+            const onReady = () => {
+                this.pool.audioEngine.off("canplaythrough", onReady);
+                proceed();
+            };
+
+            this.pool.audioEngine.on("error", onError);
 
             if (this.pool.audioEngine.isLoaded()) {
                 proceed();
                 return;
             }
-
-            const onReady = () => {
-                this.pool.audioEngine.off("canplaythrough", onReady);
-                this.pool.audioEngine.off("error", onError);
-                proceed();
-            };
-            const onError = (err: any) => {
-                this.pool.audioEngine.off("canplaythrough", onReady);
-                this.pool.audioEngine.off("error", onError);
-                reject(err);
-            };
-
             this.pool.audioEngine.on("canplaythrough", onReady);
-            this.pool.audioEngine.on("error", onError);
         });
     }
 
@@ -483,35 +538,64 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 progression: 1,
                 fragments: [`t=${this.duration}`]
             }));
-            this.listeners.trackEnded(this.currentLocator);
             if (!this.canGoForward) {
+                this.listeners.trackEnded(this.currentLocator);
                 // Set final progress in audiobook
                 this.listeners.positionChanged(this.currentLocator);
                 return;
             }
-            await this.nextTrack();
-            if (this._settings.autoPlay) this.play();
+            // The load of the next track starts here, so the trackEnded listener can stop it from
+            // playing with pause() or by turning autoPlay off, or replace it with go().
+            const wasAutoPlay = this._settings.autoPlay;
+            const load: TrackLoad = { play: wasAutoPlay };
+            this._load = load;
+            try {
+                this.listeners.trackEnded(this.currentLocator);
+            } catch (error) {
+                if (this._load === load) {
+                    this._load = null;
+                    if (load.play || !wasAutoPlay) this.listeners.pause(this.currentLocator);
+                }
+                throw error;
+            }
+            if (this._destroyed) return;
+            if (wasAutoPlay && !this._settings.autoPlay) {
+                // The listener turned autoPlay off; stop whichever load is current.
+                this.pause();
+            } else if (!wasAutoPlay && this._settings.autoPlay && this._load) {
+                // The listener turned autoPlay on; play whichever load is current.
+                this._load.play = true;
+            } else if (!wasAutoPlay && !this._load?.play) {
+                // Playback stops here because autoPlay was off (unless the listener called play()).
+                this.listeners.pause(this.currentLocator);
+            }
+            if (this._load !== load) return; // The listener navigated elsewhere.
+            await this.loadTrack(this.createLocator(this.currentTrackIndex() + 1, 0), load);
         });
 
         this.pool.audioEngine.on("play", () => {
-            if (this._isNavigating) return;
+            if (this._load || this.pool.audioEngine.getMediaElement().paused) return;
             this.startPositionPolling();
             this.listeners.play(this.currentLocator);
         });
 
         this.pool.audioEngine.on("playing", () => {
-            if (this._isNavigating) return;
+            if (this._load) return;
             this._setStalled(false);
         });
 
         this.pool.audioEngine.on("pause", () => {
-            if (this._isNavigating) return;
+            const mediaElement = this.pool.audioEngine.getMediaElement();
+            if (this._load || !mediaElement.paused) return;
+            // The element pauses itself just before a track ends. When a next track follows, the
+            // ended handler reports a pause if playback stops there.
+            if (mediaElement.ended && this.canGoForward) return;
             this.stopPositionPolling();
             this.listeners.pause(this.currentLocator);
         });
 
         this.pool.audioEngine.on("seeked", () => {
-            if (this._isNavigating) return;
+            if (this._load) return;
             this.listeners.seeking(false);
             const currentTime = this.currentTime;
             const duration = this.duration;
@@ -528,11 +612,11 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             this.listeners.positionChanged(this.currentLocation);
         });
 
-        this.pool.audioEngine.on("seeking", () => { if (!this._isNavigating) this.listeners.seeking(true); });
-        this.pool.audioEngine.on("waiting", () => { if (!this._isNavigating) this.listeners.seeking(true); });
-        this.pool.audioEngine.on("stalled", () => { if (!this._isNavigating) this._setStalled(true); });
-        this.pool.audioEngine.on("canplaythrough", () => { if (!this._isNavigating) this._setStalled(false); });
-        this.pool.audioEngine.on("progress", (seekable: TimeRanges) => { if (!this._isNavigating) this.listeners.seekable(seekable); });
+        this.pool.audioEngine.on("seeking", () => { if (!this._load) this.listeners.seeking(true); });
+        this.pool.audioEngine.on("waiting", () => { if (!this._load) this.listeners.seeking(true); });
+        this.pool.audioEngine.on("stalled", () => { if (!this._load) this._setStalled(true); });
+        this.pool.audioEngine.on("canplaythrough", () => { if (!this._load) this._setStalled(false); });
+        this.pool.audioEngine.on("progress", (seekable: TimeRanges) => { if (!this._load) this.listeners.seekable(seekable); });
 
         this.pool.audioEngine.on("loadedmetadata", () => {
             const mediaElement = this.pool.audioEngine.getMediaElement();
@@ -629,55 +713,37 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     async go(locator: Locator, _animated: boolean, cb: (ok: boolean) => void): Promise<void> {
+        // A play() or pause() during a load that this one replaces carries over.
+        cb(await this.loadTrack(locator, { play: this.isPlaying }));
+    }
+
+    /**
+     * Loads the track at `locator` and plays it afterwards if `load.play` is still set. Returns
+     * false if the load failed or a newer one replaced it.
+     */
+    private async loadTrack(locator: Locator, load: TrackLoad): Promise<boolean> {
         try {
             locator = this.ensureLocatorLocations(locator);
             const href = locator.href.split("#")[0];
             const trackIndex = this.hrefToTrackIndex(href);
             const startTime = locatorTime(locator.locations) || 0;
 
-            if (trackIndex === -1) {
-                cb(false);
-                return;
-            }
+            if (trackIndex === -1) return false;
 
-            const id = ++this.navigationId;
             const previousTrackIndex = this.currentTrackIndex();
             const direction: "forward" | "backward" = trackIndex >= previousTrackIndex ? "forward" : "backward";
-            const wasPlaying = this.isPlaying || this._playIntent;
-            this._playIntent = wasPlaying;
 
-            this._isNavigating = true;
+            this._load = load;
             this.stopPositionPolling();
             this.pool.setCurrentAudio(trackIndex, direction);
             this.currentLocation = locator.copyWithLocations(locator.locations);
 
-            await this.waitForLoadedAndSeeked(startTime, id);
-            this._isNavigating = false;
-
-            if (id !== this.navigationId) {
-                cb(false);
-                return;
-            }
-
-            if (trackIndex !== previousTrackIndex) {
-                this.listeners.trackLoaded(this.pool.audioEngine.getMediaElement());
-            }
-            this._notifyTimelineChange(this.currentLocator);
-            this.listeners.positionChanged(this.currentLocator);
-
-            if (this._settings.enableMediaSession) {
-                this.updateMediaSessionMetadata();
-            }
-
-            if (wasPlaying) this.play();
-
-            cb(true);
+            await this.waitForLoadedAndSeeked(startTime, load);
+            return this.finishLoad(load, { trackLoaded: trackIndex !== previousTrackIndex, mediaSession: true });
         } catch (error) {
-            this._isNavigating = false;
+            this.failLoad(load);
             console.error("Failed to go to locator:", error);
-            cb(false);
-        } finally {
-            this._playIntent = false;
+            return false;
         }
     }
 
@@ -705,14 +771,33 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     play(): void {
+        if (this._destroyed) return;
+        // Playback starts once the track has loaded; play events are ignored until then, so
+        // report the pending play here.
+        if (this._load) {
+            if (!this._load.play) {
+                this._load.play = true;
+                this.listeners.play(this.currentLocator);
+            }
+            // Unlock the media element inside the user gesture so Safari allows the
+            // deferred play() after slow loads, and iOS Safari starts fetching.
+            this.pool.audioEngine.unlock();
+            return;
+        }
         this.pool.audioEngine.play();
     }
 
     pause(): void {
+        // Pause events are ignored while a track loads, so report the cancelled play here.
+        if (this._load?.play) {
+            this._load.play = false;
+            this.listeners.pause(this.currentLocator);
+        }
         this.pool.audioEngine.pause();
     }
 
     stop(): void {
+        this.pause();
         this.pool.audioEngine.stop();
     }
 
@@ -803,6 +888,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
     destroy(): void {
         this._destroyed = true;
+        this._load = null;
         this.stopPositionPolling();
         this._stopStalledWatchdog();
         this.destroyMediaSession();

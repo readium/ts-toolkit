@@ -1,6 +1,6 @@
 {
   "id": "table-rowspan-html-native",
-  "description": "A native rowheader with rowspan=\"2\" spanning two data rows — rowspan is not read or tracked at all; the second row's cell carries no rowheader association even though the spanned header logically covers it too. Same relevance as table-colspan-html-native for the planned header-association work. See table-rowspan-role-aria for the aria-rowspan equivalent",
+  "description": "A rowheader with rowspan=\"2\" carries the table extension's rowspan property; the spanned rows are left as they are",
   "role": "table",
   "rolesCovered": [
     "table",
@@ -8,6 +8,6 @@
     "rowheader",
     "cell"
   ],
-  "sourceRef": "https://github.com/readium/guided-navigation/tree/main/examples/read-aloud",
+  "sourceRef": "https://github.com/readium/guided-navigation/blob/main/extensions/table.md",
   "inputKind": "fragment"
 }

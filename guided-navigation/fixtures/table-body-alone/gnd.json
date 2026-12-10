@@ -1,0 +1,16 @@
+{
+  "role": ["table"],
+  "children": [
+    {
+      "role": ["row"],
+      "children": [
+        {
+          "role": ["cell"],
+          "text": {
+            "plain": "Ada"
+          }
+        }
+      ]
+    }
+  ]
+}
