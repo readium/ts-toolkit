@@ -490,7 +490,20 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 // seek() is a no-op without a finite duration (e.g. live or unfinalized MSE streams)
                 // and clamps to [0, duration]; skip any no-op seek so we don't stall waiting for seeked.
                 const target = Math.max(0, Math.min(seekTime, duration));
-                if (load !== this._load || !isFinite(duration) || target === this.currentTime) {
+                if (load !== this._load || target === this.currentTime) {
+                    done();
+                    return;
+                }
+                if (!isFinite(duration)) {
+                    // The element stays where it is, so report that instead of the requested time.
+                    const currentTime = this.currentTime;
+                    if (seekTime !== currentTime) {
+                        this.currentLocation = this.currentLocation.copyWithLocations(new LocatorLocations({
+                            position: this.currentTrackIndex() + 1,
+                            progression: duration > 0 ? currentTime / duration : 0,
+                            fragments: [`t=${currentTime}`]
+                        }));
+                    }
                     done();
                     return;
                 }
