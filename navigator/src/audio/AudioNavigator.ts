@@ -434,12 +434,14 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         return this.currentLocation;
     }
 
+    /** While a track loads, whether it will play once loaded. */
     get isPlaying(): boolean {
-        return this.pool.audioEngine.isPlaying();
+        return this._load ? this._load.play : this.pool.audioEngine.isPlaying();
     }
 
     get isPaused(): boolean {
-        return this.pool.audioEngine.isPaused();
+        // A pending play isn't paused, even if pause() was called earlier during the same load.
+        return this._load?.play ? false : this.pool.audioEngine.isPaused();
     }
 
     get duration(): number {
@@ -699,7 +701,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
     async go(locator: Locator, _animated: boolean, cb: (ok: boolean) => void): Promise<void> {
         // A play() or pause() during a load that this one replaces carries over.
-        cb(await this.loadTrack(locator, { play: this.isPlaying || this._load?.play === true }));
+        cb(await this.loadTrack(locator, { play: this.isPlaying }));
     }
 
     /**
@@ -757,9 +759,13 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
     play(): void {
         if (this._destroyed) return;
-        // Playback starts once the track has loaded; play events are ignored until then.
+        // Playback starts once the track has loaded; play events are ignored until then, so
+        // report the pending play here.
         if (this._load) {
-            this._load.play = true;
+            if (!this._load.play) {
+                this._load.play = true;
+                this.listeners.play(this.currentLocator);
+            }
             // Unlock the media element inside the user gesture so Safari allows the
             // deferred play() after slow loads, and iOS Safari starts fetching.
             this.pool.audioEngine.unlock();
