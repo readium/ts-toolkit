@@ -208,6 +208,8 @@ export class WebAudioEngine implements AudioEngine {
         await this.ensureAudioContextRunning();
       }
       await this.mediaElement.play();
+      // play() can still resolve after pause(), stop() or a new src
+      if (this.mediaElement.paused) return;
       this.isPlayingValue = true;
       this.isPausedValue = false;
       this.isStoppedValue = false;

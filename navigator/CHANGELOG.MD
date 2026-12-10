@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Fixed
+
+- `WebAudioEngine.isPlaying()`, and with it `AudioNavigator.isPlaying`, no longer stays `true` on paused audio when `pause()` or `stop()` follows `play()` before playback starts, which made later `play()` calls do nothing
+
 ## [2.19.0] – 2026-12-10
 
 ### Changed
