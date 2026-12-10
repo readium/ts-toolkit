@@ -8,7 +8,8 @@
           "role": ["rowheader"],
           "text": {
             "plain": "Ada"
-          }
+          },
+          "https://readium.org/guided-navigation/extensions/table#rowspan": 2
         },
         {
           "role": ["cell"],

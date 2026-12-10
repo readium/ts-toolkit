@@ -2,35 +2,50 @@
   "role": ["table"],
   "children": [
     {
-      "role": ["row"],
+      "role": ["tableHead"],
       "children": [
         {
-          "role": ["columnheader"],
-          "text": {
-            "plain": "Name"
-          }
+          "role": ["row"],
+          "children": [
+            {
+              "role": ["columnheader"],
+              "text": {
+                "plain": "Name"
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "role": ["row"],
+      "role": ["tableBody"],
       "children": [
         {
-          "role": ["cell"],
-          "text": {
-            "plain": "Ada"
-          }
+          "role": ["row"],
+          "children": [
+            {
+              "role": ["cell"],
+              "text": {
+                "plain": "Ada"
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "role": ["row"],
+      "role": ["tableFooter"],
       "children": [
         {
-          "role": ["cell"],
-          "text": {
-            "plain": "Total: 1"
-          }
+          "role": ["row"],
+          "children": [
+            {
+              "role": ["cell"],
+              "text": {
+                "plain": "Total: 1"
+              }
+            }
+          ]
         }
       ]
     }

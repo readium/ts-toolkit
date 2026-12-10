@@ -8,7 +8,8 @@
           "role": ["columnheader"],
           "text": {
             "plain": "Name and Role"
-          }
+          },
+          "https://readium.org/guided-navigation/extensions/table#colspan": 2
         }
       ]
     },

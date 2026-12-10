@@ -77,8 +77,8 @@ test("textrefs: ['leaf-text'] never assigns a role to the roleless block — onl
   expect(result.role).toBe(undefined);
 });
 
-test("textrefs: true doesn't stop a role-less <thead>/<tbody> from being flattened away", () => {
-  const html = `<table><thead><tr><th scope="col">Name</th></tr></thead><tbody><tr><td>Ada</td></tr><tr><td>Bob</td></tr></tbody></table>`;
+test("textrefs: true doesn't stop a role-less <tbody> from being flattened away", () => {
+  const html = `<table><tbody><tr><th scope="col">Name</th></tr><tr><td>Ada</td></tr><tr><td>Bob</td></tr></tbody></table>`;
   const [withRefs] = parseMarkup(html, undefined, { textrefs: { roles: true } });
   const [without] = parseMarkup(html);
   expect(withRefs.children?.length).toBe(without.children?.length);

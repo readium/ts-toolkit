@@ -70,7 +70,7 @@ renaming, or removing a fixture.
 | `part` | `part-epub-type`, `part-role-aria` |
 | `preface` | `preface-epub-type`, `preface-role-aria` |
 | `preformatted` | `preformatted-html-native` |
-| `presentation` | `heading-role-presentation`, `hidden-aria-hidden-html-native`, `hidden-attribute-html-native`, `image-decorative-empty-alt`, `image-decorative-role-presentation`, `image-decorative-whitespace-alt`, `listitem-role-presentation`, `presentation-role-aria`, `table-nested-in-presentation-table`, `table-role-presentation-explicit-cell`, `table-role-presentation-html-native`, `table-role-presentation-role-aria` |
+| `presentation` | `heading-role-presentation`, `hidden-aria-hidden-html-native`, `hidden-attribute-html-native`, `image-decorative-empty-alt`, `image-decorative-role-presentation`, `image-decorative-whitespace-alt`, `listitem-role-presentation`, `presentation-role-aria`, `table-nested-in-presentation-table`, `table-role-presentation-explicit-cell`, `table-role-presentation-html-native`, `table-role-presentation-role-aria`, `table-role-presentation-sectioning` |
 | `prologue` | `prologue-epub-type`, `prologue-role-aria` |
 | `pullquote` | `pullquote-epub-type`, `pullquote-role-aria` |
 | `qna` | `qna-epub-type`, `qna-role-aria` |
@@ -80,10 +80,10 @@ renaming, or removing a fixture.
 | `sound` | `sound-epub-type` |
 | `subtitle` | `subtitle-epub-type`, `subtitle-role-aria` |
 | `summary` | `summary-html-native` |
-| `table` | `table-aria-hidden-suppresses-the-table`, `table-aria-label-caption`, `table-caption`, `table-caption-abbreviation`, `table-caption-aria-describedby`, `table-caption-aria-labelledby`, `table-caption-biblioref`, `table-caption-block-content`, `table-caption-element-html-native`, `table-caption-glossref`, `table-caption-hidden`, `table-caption-language-switch`, `table-caption-link`, `table-caption-noteref`, `table-caption-role-aria`, `table-cell-abbreviation`, `table-cell-noteref`, `table-colspan-html-native`, `table-colspan-role-aria`, `table-describedby-describes-the-table`, `table-epub-type`, `table-html-native`, `table-in-role-none-wrapper`, `table-labelledby-beats-caption`, `table-nested-html-native`, `table-nested-role-aria`, `table-no-headers`, `table-role-aria`, `table-role-presentation-suppresses-the-table`, `table-rowgroup-role-aria`, `table-rowspan-html-native`, `table-rowspan-role-aria`, `table-sectioning`, `table-th-no-scope`, `table-title-describes-a-captioned-table`, `table-title-no-caption` |
+| `table` | `table-aria-hidden-suppresses-the-table`, `table-aria-label-caption`, `table-body-alone`, `table-caption`, `table-caption-abbreviation`, `table-caption-aria-describedby`, `table-caption-aria-labelledby`, `table-caption-biblioref`, `table-caption-block-content`, `table-caption-element-html-native`, `table-caption-glossref`, `table-caption-hidden`, `table-caption-language-switch`, `table-caption-link`, `table-caption-noteref`, `table-caption-role-aria`, `table-cell-abbreviation`, `table-cell-noteref`, `table-colspan-html-native`, `table-colspan-role-aria`, `table-describedby-describes-the-table`, `table-epub-type`, `table-html-native`, `table-in-role-none-wrapper`, `table-labelledby-beats-caption`, `table-nested-html-native`, `table-nested-role-aria`, `table-no-headers`, `table-role-aria`, `table-role-presentation-suppresses-the-table`, `table-rowgroup-role-aria`, `table-rowspan-html-native`, `table-rowspan-role-aria`, `table-rowspan-zero-html-native`, `table-rowspan-zero-role-aria`, `table-sectioning`, `table-th-no-scope`, `table-title-describes-a-captioned-table`, `table-title-no-caption` |
 | `term` | `term-epub-type`, `term-html-native`, `term-role-aria`, `term-span-in-dt` |
 | `tip` | `tip-epub-type`, `tip-role-aria` |
 | `toc` | `toc-epub-type`, `toc-role-aria` |
 | `video` | `video-aria-hidden-suppresses`, `video-html-native`, `video-in-a-figure-gets-the-caption`, `video-no-description`, `video-title-describes-when-aria-label-names` |
 
-341 fixtures across 78 roles.
+345 fixtures across 78 roles.

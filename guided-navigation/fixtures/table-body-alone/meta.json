@@ -1,0 +1,8 @@
+{
+  "id": "table-body-alone",
+  "description": "A <tbody> with no <thead> or <tfoot> beside it is not a tableBody, as HTML parsing adds one to any table whose markup has none: its rows are the table's children",
+  "role": "table",
+  "rolesCovered": ["table", "row", "cell"],
+  "sourceRef": "https://github.com/readium/guided-navigation/pull/24",
+  "inputKind": "fragment"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "table-rowspan-zero-html-native",
+  "description": "A rowheader with rowspan=\"0\" spans the rest of its row group, here three rows, so it carries the table extension's rowspan of 3. See table-rowspan-zero-role-aria for aria-rowspan=\"0\"",
+  "role": "table",
+  "rolesCovered": [
+    "table",
+    "row",
+    "rowheader",
+    "cell"
+  ],
+  "sourceRef": "https://html.spec.whatwg.org/multipage/tables.html#attr-tdth-rowspan",
+  "inputKind": "fragment"
+}
