@@ -15,6 +15,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - `AudioNavigator.play()` while a track loads calls the `play` listener right away, starts playback once loaded (including on Safari and iOS Safari), and resumes position updates
 - `AudioNavigator.isPlaying` is `true`, and `isPaused` `false`, while a track loads that will play once loaded, e.g. during an automatic track change
 - `trackEnded` listeners can now stop or start playback by calling `pause()`, `play()`, or toggling `autoPlay` (including alongside `go()`)
+- `AudioNavigator.isPaused` and `WebAudioEngine.isPaused()` stay `true` once another track loads after a pause, e.g. from a `trackEnded` listener or before `go()`
 - `play()` and `pause()` during overlapping `go()` calls, or a `go()` before the initial track finishes loading, apply to the newest navigation instead of being undone by an earlier load
 - Tracks without a finite duration (such as live or unfinalized MSE streams) now finish loading without stalling on a seek
 

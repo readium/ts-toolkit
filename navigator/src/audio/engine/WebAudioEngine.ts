@@ -547,7 +547,6 @@ export class WebAudioEngine implements AudioEngine {
     this.currentHref = href;
     this.mediaElement.pause();
     this.isPlayingValue = false;
-    this.isPausedValue = false;
     this.isLoadedValue = false;
     this.isLoadingValue = true;
     this.isEndedValue = false;
