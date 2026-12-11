@@ -5,12 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
-## [Unreleased]
+## [2.19.1] – 2026-12-11
 
 ### Fixed
 
 - `isPlaying` on `WebAudioEngine` and `AudioNavigator` no longer gets stuck at `true` when `pause()` or `stop()` comes right after `play()`, which made later `play()` calls do nothing
-- When pitch preservation runs through Web Audio, a `pause()` or `stop()` right after `play()`, or while a playback-rate change reloads the track, is no longer undone by playback starting anyway
+- When pitch preservation runs through Web Audio, playback no longer starts anyway after a `pause()` or `stop()` that comes right after `play()` or while a playback-rate change reloads the track
 
 ## [2.19.0] – 2026-12-10
 
