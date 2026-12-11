@@ -6,6 +6,8 @@ import { WebPubFramePoolManager } from "./WebPubFramePoolManager.ts";
 import { BasicTextSelection, CommsEventKey, ContextMenuEvent, DecorationActivatedEvent, DecorationPointerEnterData, DecorationPointerLeaveData, FrameClickEvent, KeyboardPeripheralEvent, ModuleName, SuspiciousActivityEvent, TextLayout, PointedPieceRequest, PointedPieceResponse, PointedPieceRule, WebPubModules } from "@readium/navigator-html-injectables";
 import * as path from "path-browserify";
 import { WebPubFrameManager } from "./WebPubFrameManager.ts";
+import { ClassName, ClassNamedNavigator } from "../classnames/index.ts";
+import { ClassNameGroups } from "../classnames/ClassNameGroups.ts";
 import { Decoration, DecorableNavigator, OnDecorationActivatedEvent, OnDecorationPointerEnterEvent, OnDecorationPointerLeaveEvent, DecorationObserver, DecoratorConfig, decorationsEqual, resolveDecorationForWire, supportsDecorationStyle as canRenderDecorationStyle, DecorationStyleType } from "../decorations/index.ts";
 import { ManagerEventKey } from "../epub/EpubNavigator.ts";
 import { getScriptMode } from "../helpers/scriptMode.ts";
@@ -74,7 +76,7 @@ function sameIds(a: string[], b: string[]): boolean {
     return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
-export class WebPubNavigator extends VisualNavigator implements Configurable<WebPubSettings, WebPubPreferences>, DecorableNavigator {
+export class WebPubNavigator extends VisualNavigator implements Configurable<WebPubSettings, WebPubPreferences>, DecorableNavigator, ClassNamedNavigator {
     private readonly pub: Publication;
     private readonly container: HTMLElement;
     private readonly listeners: WebPubNavigatorListeners;
@@ -104,6 +106,7 @@ export class WebPubNavigator extends VisualNavigator implements Configurable<Web
     private readonly _decoratorConfig: DecoratorConfig;
 
     private _decorations: Map<string, Decoration[]> = new Map();
+    private readonly _classNames = new ClassNameGroups();
     private _decorationObservers: Map<string, Set<DecorationObserver>> = new Map();
     private _decorationHoveredDecorations: Map<string, Decoration> = new Map();
     private _decorationActivationState: Map<string, boolean> = new Map();
@@ -507,6 +510,7 @@ export class WebPubNavigator extends VisualNavigator implements Configurable<Web
         this._keyboardPeripheralsManager?.destroy();
         await this.framePool?.destroy();
         this._decorations.clear();
+        this._classNames.clear();
         this._decorationObservers.clear();
         this._decorationHoveredDecorations.clear();
         this._decorationActivationState.clear();
@@ -606,6 +610,13 @@ export class WebPubNavigator extends VisualNavigator implements Configurable<Web
         if (hoverable !== undefined) this._sendDecorationHoverable(group, hoverable);
     }
 
+    public applyClassNames(classNames: ClassName[], group: string): void {
+        const requestsFor = this._classNames.apply(group, classNames);
+        const frame = this.framePool?.currentFrames[0];
+        if (!frame?.msg) return;
+        for (const request of requestsFor(this.currentLocation.href)) frame.msg.send("class_names", request);
+    }
+
     private _sendDecorationOps(
         group: string,
         toRemove: string[],
@@ -655,6 +666,7 @@ export class WebPubNavigator extends VisualNavigator implements Configurable<Web
         for (const [group, hoverable] of this._decorationHoverState) {
             frame.msg.send("decoration_hoverable", { group, hoverable });
         }
+        for (const request of this._classNames.requestsFor(href)) frame.msg.send("class_names", request);
     }
 
     /**

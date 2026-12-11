@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- `applyClassNames(classNames, group)` on `EpubNavigator` and `WebPubNavigator`, adding class names to what locators target in the displayed resources, through the injectables' `ClassNames` module, and removing them, in groups like decorations
+- `MediaOverlays`, the audio reading order of a publication's media overlays: the clips synchronizing audio with text, each media overlay in the order the reading order first reaches it and its clips in its own order, and `audioPublication()` to play their audio files as an audiobook with `AudioNavigator`
+- `MediaOverlayNavigator`, playing a publication's media overlays through their audio reading order with an `AudioNavigator`, and reporting the text synchronized with the audio and its text range through `textChanged`. It starts from a locator's clip, with `next()`/`previous()` by text range or clip, and pauses between text ranges with `autoPause` set to `utterance` or a `pauseDuration`
+- `mediaOverlays` read-aloud configuration and `mediaOverlay` preference: read aloud plays the publication's media overlays in place of speech, highlighting and following the text the audio is synchronized with, as it does for speech. `utteranceChanged` gives the text range, or the text outside one, and `wordChanged` the text in a text range. Switching while playing goes on from the same text with the other
+- `classNames` read-aloud preference, effective with media overlays: the publication's `activeClass` goes on the text read, in place of the highlights, and its `playbackActiveClass` on the text's document while playing. When the publication has no `activeClass`, the `mediaOverlayClassNames` read-aloud configuration gives both
+
+### Changed
+
+- Read aloud creates its speech engine once speech is first used, not with the navigator
+- Speech's own read-aloud preferences (`voice`, `pitch`, `format`, `interruptions`, `verbosity`, `skip`, `contextualize`, `language`, `segmentation`, `reconstruct` and `primaryLanguageOverride`) aren't effective while media overlays are read, nor is `autoPause` set to `block`
+
 ## [2.19.1] – 2026-12-11
 
 ### Fixed

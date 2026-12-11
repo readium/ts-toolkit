@@ -4,6 +4,8 @@ import { Configurable, ConfigurableSettings, LineLengths, ProgressionRange, Visu
 import { FramePoolManager } from "./frame/FramePoolManager.ts";
 import { FXLFramePoolManager } from "./fxl/FXLFramePoolManager.ts";
 import { CommsEventKey, ContextMenuEvent, DecorationActivatedEvent, DecorationPointerEnterData, DecorationPointerLeaveData, FXLModules, ModuleLibrary, ModuleName, ReflowableModules, BasicTextSelection, FrameClickEvent, SuspiciousActivityEvent, KeyboardPeripheralEvent, TextLayout, PointedPieceRequest, PointedPieceResponse, PointedPieceRule } from "@readium/navigator-html-injectables";
+import { ClassName, ClassNamedNavigator } from "../classnames/index.ts";
+import { ClassNameGroups } from "../classnames/ClassNameGroups.ts";
 import { Decoration, OnDecorationActivatedEvent, OnDecorationPointerEnterEvent, OnDecorationPointerLeaveEvent, DecorationObserver, DecorableNavigator, DecoratorConfig, decorationsEqual, resolveDecorationForWire, supportsDecorationStyle as canRenderDecorationStyle, DecorationStyleType } from "../decorations/index.ts";
 import * as path from "path-browserify";
 import { FXLFrameManager } from "./fxl/FXLFrameManager.ts";
@@ -85,7 +87,7 @@ function sameIds(a: string[], b: string[]): boolean {
     return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
-export class EpubNavigator extends VisualNavigator implements Configurable<ConfigurableSettings, EpubPreferences>, DecorableNavigator {
+export class EpubNavigator extends VisualNavigator implements Configurable<ConfigurableSettings, EpubPreferences>, DecorableNavigator, ClassNamedNavigator {
     private readonly pub: Publication;
     private readonly container: HTMLElement;
     private readonly listeners: EpubNavigatorListeners;
@@ -124,6 +126,7 @@ export class EpubNavigator extends VisualNavigator implements Configurable<Confi
     private readonly _decoratorConfig: DecoratorConfig;
 
     private _decorations: Map<string, Decoration[]> = new Map();
+    private readonly _classNames = new ClassNameGroups();
     private _decorationObservers: Map<string, Set<DecorationObserver>> = new Map();
     private _decorationHoveredDecorations: Map<string, Decoration> = new Map();
     private _decorationActivationState: Map<string, boolean> = new Map();
@@ -823,6 +826,17 @@ export class EpubNavigator extends VisualNavigator implements Configurable<Confi
         }
     }
 
+    public applyClassNames(classNames: ClassName[], group: string): void {
+        const requestsFor = this._classNames.apply(group, classNames);
+        const frames = this._cframes.filter(f => !!f) as (FrameManager | FXLFrameManager)[];
+        const visibleHrefs = this.viewport.readingOrder;
+        frames.forEach((frame, i) => {
+            const href = visibleHrefs[i];
+            if (!frame.msg || !href) return;
+            for (const request of requestsFor(href)) frame.msg.send("class_names", request);
+        });
+    }
+
     private _sendDecorationOps(
         group: string,
         toRemove: string[],
@@ -873,6 +887,7 @@ export class EpubNavigator extends VisualNavigator implements Configurable<Confi
         for (const [group, hoverable] of this._decorationHoverState) {
             frame.msg.send("decoration_hoverable", { group, hoverable });
         }
+        for (const request of this._classNames.requestsFor(href)) frame.msg.send("class_names", request);
     }
 
     private _reapplyDecorationsToCurrentFrames(): void {
@@ -1033,6 +1048,7 @@ export class EpubNavigator extends VisualNavigator implements Configurable<Confi
         this._keyboardPeripheralsManager?.destroy();
         await this.framePool?.destroy();
         this._decorations.clear();
+        this._classNames.clear();
         this._decorationObservers.clear();
         this._decorationHoveredDecorations.clear();
         this._decorationActivationState.clear();

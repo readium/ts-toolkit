@@ -1,5 +1,6 @@
 import { Links } from '../Link.ts';
 import { Publication } from '../Publication.ts';
+import { hasMediaOverlay } from './Link.ts';
 
 // EPUB extensions for Publication.
 // https://readium.org/webpub-manifest/schema/extensions/epub/subcollections.schema.json
@@ -27,4 +28,11 @@ export function getListOfTables(pub: Publication): Links | undefined {
 
 export function getListOfVideoClips(pub: Publication): Links | undefined {
   return pub.linksWithRole('lov');
+}
+
+/**
+ * Whether a resource of the publication's reading order has a media overlay.
+ */
+export function hasMediaOverlays(pub: Publication): boolean {
+  return pub.readingOrder.items.some(hasMediaOverlay);
 }
