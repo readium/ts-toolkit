@@ -20,6 +20,13 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - Read aloud creates its speech engine once speech is first used, not with the navigator
 - Speech's own read-aloud preferences (`voice`, `pitch`, `format`, `interruptions`, `verbosity`, `skip`, `contextualize`, `language`, `segmentation`, `reconstruct` and `primaryLanguageOverride`) aren't effective while media overlays are read, nor is `autoPause` set to `block`
 
+## [2.19.1] – 2026-12-11
+
+### Fixed
+
+- `isPlaying` on `WebAudioEngine` and `AudioNavigator` no longer gets stuck at `true` when `pause()` or `stop()` comes right after `play()`, which made later `play()` calls do nothing
+- When pitch preservation runs through Web Audio, playback no longer starts anyway after a `pause()` or `stop()` that comes right after `play()` or while a playback-rate change reloads the track
+
 ## [2.19.0] – 2026-12-10
 
 ### Changed
