@@ -25,6 +25,8 @@ export class WebAudioEngine implements AudioEngine {
   private isLoadedValue: boolean = false;
   private isEndedValue: boolean = false;
   private isStoppedValue: boolean = false;
+  // Set by play(), cleared by pause(), stop() and changeSrc(); a play() still waiting gives up once cleared
+  private wantsPlay: boolean = false;
   private worklet: PreservePitchWorklet | null = null;
   private webAudioActive: boolean = false;
   private readonly mseLoaderFactory: AudioMseLoaderFactory | null;
@@ -203,9 +205,11 @@ export class WebAudioEngine implements AudioEngine {
       return;
     }
 
+    this.wantsPlay = true;
     try {
       if (this.audioContext) {
         await this.ensureAudioContextRunning();
+        if (!this.wantsPlay) return;
       }
       await this.mediaElement.play();
       // play() can still resolve after pause(), stop() or a new src
@@ -240,6 +244,7 @@ export class WebAudioEngine implements AudioEngine {
    * Pauses the currently playing audio resource.
    */
   public pause(): void {
+    this.wantsPlay = false;
     this.mediaElement.pause();
     this.isPlayingValue = false;
     this.isPausedValue = true;
@@ -250,6 +255,7 @@ export class WebAudioEngine implements AudioEngine {
    */
   public stop(): void {
     // Stop the audio and reset the current time
+    this.wantsPlay = false;
     this.mediaElement.pause();
     this.mediaElement.currentTime = 0;
     this.isPlayingValue = false;
@@ -470,9 +476,7 @@ export class WebAudioEngine implements AudioEngine {
           this.mediaElement.addEventListener("canplaythrough", onReady);
         });
         this.mediaElement.currentTime = currentTime;
-        await this.mediaElement.play();
-        this.isPlayingValue = true;
-        this.isPausedValue = false;
+        if (this.wantsPlay) await this.play();
       } else {
         this.mediaElement.currentTime = currentTime;
       }
@@ -495,11 +499,8 @@ export class WebAudioEngine implements AudioEngine {
 
     this.webAudioActive = true;
 
-    if (wasPlaying) {
-      await this.ensureAudioContextRunning();
-      await this.mediaElement.play();
-      this.isPlayingValue = true;
-      this.isPausedValue = false;
+    if (wasPlaying && this.wantsPlay) {
+      await this.play();
     }
   }
 
@@ -547,6 +548,7 @@ export class WebAudioEngine implements AudioEngine {
       return;
     }
     this.currentHref = href;
+    this.wantsPlay = false;
     this.mediaElement.pause();
     this.isPlayingValue = false;
     this.isLoadedValue = false;

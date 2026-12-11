@@ -10,6 +10,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 ### Fixed
 
 - `WebAudioEngine.isPlaying()`, and with it `AudioNavigator.isPlaying`, no longer stays `true` on paused audio when `pause()` or `stop()` follows `play()` before playback starts, which made later `play()` calls do nothing
+- When pitch preservation runs through Web Audio, a `pause()` or `stop()` right after `play()`, or while a playback-rate change reloads the track, is no longer undone by playback starting anyway
 
 ## [2.19.0] – 2026-12-10
 
