@@ -13,7 +13,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 ### Changed
 
-- **Breaking:** `MediaOverlays.clipFor(locator)` resolves asynchronously, and finds the clip of any element a locator's CSS selector selects, such as the one `firstVisibleElementLocator()` returns: the first clip in, containing or following it, read from its resource, else the first clip of the next resource with one. A locator without a clip of its own, or without a CSS selector, resolves to the first clip of its resource or of the next one with one
+- **Breaking:** `MediaOverlays.clipFor(locator)` resolves asynchronously, and finds the clip of any element a locator's CSS selector selects, such as the one `firstVisibleElementLocator()` returns: the first clip in, containing or following it, read from its resource, else the first clip of the next resource with one. A locator without a clip of its own, or without a CSS selector, resolves to the first clip of its resource or of the next one with one, and a locator in one of the audio files to the clip heard at its time
 - `MediaOverlayNavigator.play(locator)` starts from the clip `clipFor` resolves
 - `MediaOverlays.load()` fetches only media overlays, never a text-only Guided Navigation document listed before them
 

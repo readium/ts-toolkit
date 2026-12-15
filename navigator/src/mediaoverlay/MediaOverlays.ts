@@ -1,4 +1,4 @@
-import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, Links, Locator, Manifest, Metadata, Profile, Publication, getCssSelector } from "@readium/shared";
+import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, Links, Locator, Manifest, Metadata, Profile, Publication, getCssSelector, getTime } from "@readium/shared";
 import { decodeTextref } from "@readium/guided-navigation";
 import { createLocator } from "@readium/speech";
 import { clipWithText } from "./clipWithText.ts";
@@ -108,9 +108,11 @@ export class MediaOverlays {
      * Else, when that selector selects another element of its resource, e.g. the first visible one, the first clip
      * in that element, containing it or following it, reading the resource to find it, else the first clip of the next resource with one.
      * Else the first clip of its resource, or of the next one with one.
+     * For a locator in one of the audio files, the clip heard at its time: the last starting by then, else the first in that file.
      */
     async clipFor(locator: Locator): Promise<number | undefined> {
         const href = locator.href.split("#")[0];
+        if (this.clips.some(clip => clip.audio === href)) return this.clipAt(href, (locator.locations && getTime(locator.locations)) ?? 0);
         const selector = locator.locations ? getCssSelector(locator.locations) : undefined;
         if (selector) {
             const index = clipWithText(this.clips, href, selector);
@@ -131,6 +133,20 @@ export class MediaOverlays {
             }
         }
         return this.clipFrom(href);
+    }
+
+    // The clip heard at `time` in `audio`: the last one starting by then, as the audio after a clip until the next one is still its own,
+    // else the first one, as the audio before it leads into it. Clips repeating a start are found in their order.
+    private clipAt(audio: string, time: number): number | undefined {
+        let found: number | undefined;
+        let first: number | undefined;
+        for (let index = 0; index < this.clips.length; index++) {
+            const clip = this.clips[index];
+            if (clip.audio !== audio) continue;
+            if (first === undefined || clip.start < this.clips[first].start) first = index;
+            if (clip.start <= time && (found === undefined || clip.start > this.clips[found].start)) found = index;
+        }
+        return found ?? first;
     }
 
     // The last resource read is kept, as positions are often looked up again in the same one.

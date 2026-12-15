@@ -20,8 +20,9 @@ const mediaOverlays = hasMediaOverlays(publication) ? await MediaOverlays.load(p
 - The first clip whose text, else text range, has the locator's CSS selector.
 - Else, when the selector selects another element, the first clip in that element, containing it or following it, else the first clip of the next resource with one. Elements are found by reading the locator's resource.
 - Else the first clip of the locator's resource, or of the next one with one.
+- For a locator in one of the audio files, e.g. from an `AudioNavigator` playing `audioPublication()`, the clip heard at its time: the last starting by then, else the first in that file.
 
-`locatorOf(clip)` returns the locator of a clip's text, which `clipFor` resolves back to that clip.
+`locatorOf(clip)` returns the locator of a clip's text, which `clipFor` resolves back to that clip, or to the first of the clips sharing its text.
 
 To listen from where reading stopped, save a reader's `firstVisibleElementLocator()` while reading, then start the player from its clip:
 
