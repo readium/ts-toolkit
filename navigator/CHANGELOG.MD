@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- `firstVisibleElementLocator()` on `VisualNavigator`, resolving to the locator of the first content element on screen, as in the Kotlin and Swift toolkits. `EpubNavigator` and `WebPubNavigator` resolve the first block element visible in reflowable resources, with its CSS selector and text, and fixed layouts and the other navigators the current locator
+
 ## [2.20.0-beta.0] – 2026-12-15
 
 ### Added

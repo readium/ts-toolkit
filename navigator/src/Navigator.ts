@@ -149,6 +149,13 @@ export abstract class VisualNavigator extends Navigator {
     abstract get viewport(): VisualNavigatorViewport;
 
     /**
+     * Returns the locator of the first content element that begins on the current screen.
+     */
+    async firstVisibleElementLocator(): Promise<Locator | undefined> {
+        return this.currentLocator;
+    }
+
+    /**
      * Reports the viewport whenever it changes, as the `viewportChanged` listener does, to observers other than the app.
      * Returns a function that stops this watch.
      */

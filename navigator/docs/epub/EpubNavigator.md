@@ -169,5 +169,6 @@ Finally, `EpubNavigator` provides a few helpers to help derive information about
 - `canGoBackward`: Returns `true` if the navigator can go backward in the publication.
 - `isScrollStart`: Returns `true` if the navigator is at the start of the resources in the viewport.
 - `isScrollEnd`: Returns `true` if the navigator is at the end of the resources in the viewport.
+- `firstVisibleElementLocator()`: Resolves to the locator of the first block element visible on screen, even if it begins on a previous one, with its CSS selector and text. In fixed layout, it resolves to the current locator. Use it to start reading aloud, or another process, from what is displayed.
 
 These can come in handy if you want to disable navigation buttons when the user is at the start or end of the publication, or show the UI if the user is scrolling to the end of the resources in the viewport.

@@ -1,4 +1,4 @@
-import { Layout, Link, Locator, LocatorText, Profile, Publication, ReadingProgression, Timeline, TimelineItem, getCssSelector, getHtmlId } from "@readium/shared";
+import { Layout, Link, Locator, LocatorLocations, LocatorText, Profile, Publication, ReadingProgression, Timeline, TimelineItem, getCssSelector, getHtmlId } from "@readium/shared";
 import { decodeFragmentComponent } from "@readium/helpers";
 import { Configurable, ConfigurableSettings, LineLengths, ProgressionRange, VisualNavigator, VisualNavigatorViewport } from "../index.ts";
 import { FramePoolManager } from "./frame/FramePoolManager.ts";
@@ -62,6 +62,7 @@ export interface EpubNavigatorListeners {
 
 // Expired comms callbacks are dropped, never called.
 const POINTED_PIECE_TIMEOUT = 1000;
+const FIRST_VISIBLE_ELEMENT_TIMEOUT = 1000;
 // Placeholder origin so URL can normalize in-document link fragments.
 const BASE = "https://navigator.invalid/";
 
@@ -138,6 +139,8 @@ export class EpubNavigator extends VisualNavigator implements Configurable<Confi
     private _navigationLocked = false;
     private readonly _pointedPieceRequests = new Map<string, (index: number) => void>();
     private _pointedPieceRequestId = 0;
+    private _firstVisibleElementRequest?: Promise<Locator | undefined>;
+    private _firstVisibleElementReply?: (data: unknown) => void;
 
     private reflowViewport: VisualNavigatorViewport = {
         readingOrder: [],
@@ -523,17 +526,7 @@ export class EpubNavigator extends VisualNavigator implements Configurable<Confi
                 break;
             }
             case "first_visible_locator":
-                const loc = Locator.deserialize(data as string);
-                if(!loc) break;
-                this.currentLocation = new Locator({
-                    href: this.currentLocation.href,
-                    type: this.currentLocation.type,
-                    title: this.currentLocation.title,
-                    locations: loc?.locations,
-                    text: loc?.text
-                });
-                this.listeners.positionChanged(this.currentLocation);
-                this._notifyTimelineChange(this.currentLocation);
+                this._firstVisibleElementReply?.(data);
                 break;
             case "text_selected": {
                 const selection = data as BasicTextSelection;
@@ -982,6 +975,43 @@ export class EpubNavigator extends VisualNavigator implements Configurable<Confi
         clearTimeout(timeout);
         this._pointedPieceRequests.delete(id);
         return candidates[index];
+    }
+
+    /**
+     * Returns the locator of the first block element visible on the current screen, even if it begins on a previous one.
+     * Fixed layout returns the current locator.
+     */
+    public override async firstVisibleElementLocator(): Promise<Locator | undefined> {
+        if (this._layout === Layout.fixed) return this.currentLocator;
+        if (this._firstVisibleElementRequest) return this._firstVisibleElementRequest;
+        const frame = this._cframes[0];
+        if (!frame?.msg) return undefined;
+        const current = this.currentLocation;
+
+        this._firstVisibleElementRequest = new Promise<Locator | undefined>(resolve => {
+            let timeout: ReturnType<typeof setTimeout> | undefined;
+            const finish = (locator?: Locator) => {
+                clearTimeout(timeout);
+                this._firstVisibleElementReply = undefined;
+                this._firstVisibleElementRequest = undefined;
+                resolve(locator);
+            };
+            timeout = setTimeout(() => finish(undefined), FIRST_VISIBLE_ELEMENT_TIMEOUT);
+            // The frame doesn't know its resource's href, so only its locations and text are read.
+            this._firstVisibleElementReply = (data) => {
+                const locations = LocatorLocations.deserialize((data as { locations?: unknown } | undefined)?.locations);
+                finish(locations && new Locator({
+                    href: current.href,
+                    type: current.type,
+                    title: current.title,
+                    locations,
+                    text: LocatorText.deserialize((data as { text?: unknown }).text)
+                }));
+            };
+            // The reply is posted before the ack, so a pending request on ack got no reply.
+            frame.msg!.send("first_visible_locator", undefined, () => finish(undefined));
+        });
+        return this._firstVisibleElementRequest;
     }
 
     // The previous frame stops watching, so only the displayed resource reports its layout.
