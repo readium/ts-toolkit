@@ -11,6 +11,11 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 - `firstVisibleElementLocator()` on `VisualNavigator`, resolving to the locator of the first content element on screen, as in the Kotlin and Swift toolkits. `EpubNavigator` and `WebPubNavigator` resolve the first block element visible in reflowable resources, with its CSS selector and text, and fixed layouts and the other navigators the current locator
 
+### Changed
+
+- **Breaking:** `MediaOverlays.clipFor(locator)` resolves asynchronously, and finds the clip of any element a locator's CSS selector selects, such as the one `firstVisibleElementLocator()` returns: the first clip in, containing or following it, read from its resource, else the first clip of the next resource with one. A locator without a clip of its own, or without a CSS selector, resolves to the first clip of its resource or of the next one with one
+- `MediaOverlayNavigator.play(locator)` starts from the clip `clipFor` resolves
+
 ## [2.20.0-beta.0] – 2026-12-15
 
 ### Added

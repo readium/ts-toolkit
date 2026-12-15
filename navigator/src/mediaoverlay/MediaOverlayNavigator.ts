@@ -1,7 +1,8 @@
-import { Locator, LocatorLocations } from "@readium/shared";
+import { Locator, LocatorLocations, getCssSelector } from "@readium/shared";
 import { AudioNavigator, AudioNavigatorConfiguration, AudioNavigatorListeners } from "../audio/AudioNavigator.ts";
 import { ReadAloudAutoPause } from "../readaloud/preferences/index.ts";
 import { MediaOverlayClip, MediaOverlays } from "./MediaOverlays.ts";
+import { clipWithText } from "./clipWithText.ts";
 
 // A boundary reached up to this early, e.g. by a timer, counts as reached.
 const BOUNDARY_MARGIN = 0.002;
@@ -63,7 +64,10 @@ export class MediaOverlayNavigator {
         this.notifyState();
     };
 
-    /** Starts at `from`'s clip, or the first clip of the audio reading order. */
+    /**
+     * Starts at the clip of `from`'s text, else the first clip of its resource or of the next one with one,
+     * else the first clip of the audio reading order. For any element, pass the `locatorOf()` the clip `clipFor()` resolves.
+     */
     constructor(
         readonly mediaOverlays: MediaOverlays,
         private readonly listeners: MediaOverlayNavigatorListeners = {},
@@ -75,7 +79,7 @@ export class MediaOverlayNavigator {
             pauseDuration: 0,
             ...configuration.settings,
         };
-        const position = from && this.positionFrom(from);
+        const position = from && this.startFrom(from);
         if (position !== undefined) this.index = position;
         this.audio = new AudioNavigator(mediaOverlays.audioPublication(), {
             ...listeners,
@@ -127,7 +131,7 @@ export class MediaOverlayNavigator {
         if (from) {
             // Moving to other text doesn't end the one read.
             this.lastClip = undefined;
-            const position = this.positionFrom(from);
+            const position = await this.mediaOverlays.clipFor(from);
             if (position === undefined || !await this.goTo(position, this.mediaOverlays.startOf(position))) return false;
         }
         this.stopped = false;
@@ -188,8 +192,11 @@ export class MediaOverlayNavigator {
         this.audio.destroy();
     }
 
-    private positionFrom(locator: Locator): number | undefined {
-        return this.mediaOverlays.clipFor(locator) ?? this.mediaOverlays.clipFrom(locator.href.split("#")[0]);
+    // Constructing can't wait for `clipFor` to read a resource, so only a clip's own text is matched.
+    private startFrom(locator: Locator): number | undefined {
+        const href = locator.href.split("#")[0];
+        const selector = locator.locations ? getCssSelector(locator.locations) : undefined;
+        return (selector ? clipWithText(this.mediaOverlays.clips, href, selector) : undefined) ?? this.mediaOverlays.clipFrom(href);
     }
 
     private locatorAt(index: number, time: number): Locator {

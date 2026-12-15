@@ -13,6 +13,27 @@ import { MediaOverlays } from "@readium/navigator";
 const mediaOverlays = hasMediaOverlays(publication) ? await MediaOverlays.load(publication) : undefined;
 ```
 
+## Finding the clip of a position
+
+`clipFor(locator)` resolves to the index of a locator's clip in `clips`:
+
+- The first clip whose text, else text range, has the locator's CSS selector.
+- Else, when the selector selects another element, the first clip in that element, containing it or following it, else the first clip of the next resource with one. Elements are found by reading the locator's resource.
+- Else the first clip of the locator's resource, or of the next one with one.
+
+`locatorOf(clip)` returns the locator of a clip's text, which `clipFor` resolves back to that clip.
+
+To listen from where reading stopped, save a reader's `firstVisibleElementLocator()` while reading, then start the player from its clip:
+
+```ts
+// `saved`: the locator saved while reading
+const index = await mediaOverlays.clipFor(saved);
+const player = new MediaOverlayNavigator(mediaOverlays, listeners,
+  index !== undefined ? mediaOverlays.locatorOf(mediaOverlays.clips[index]) : undefined);
+```
+
+Clips are found through their text, whichever Guided Navigation documents they come from: one per resource, or one for the whole publication.
+
 ## How they play
 
 The audio drives playback, through the audio reading order:
@@ -36,7 +57,7 @@ const player = new MediaOverlayNavigator(mediaOverlays, {
   stateChanged: (state) => {},           // "idle" | "loading" | "playing" | "paused"
   textChanged: (text, range) => {},      // Neither while the audio is outside every clip
   error: (error, locator) => {}
-}, locator);                             // Optional: starts at its clip
+}, locator);                             // Optional: starts at the clip of its text
 
 await player.play();                     // Or play(locator)
 player.pause();
@@ -46,7 +67,9 @@ player.stop();
 player.destroy();
 ```
 
-`play(locator)` starts at the clip of the locator's text, else at the first clip of its resource, else of the next resource with media overlays, with the audio before it when it's the clip starting earliest in its audio file. It resolves `false` when there's none.
+`play(locator)` starts at the clip `clipFor(locator)` resolves, with the audio before it when it's the clip starting earliest in its audio file. It resolves `false` when there's none.
+
+The constructor can't wait for a resource to be read, so its `locator` starts at the clip of its text, else at the first clip of its resource or of the next one with one. To start from any other element, pass `locatorOf()` the clip `clipFor` resolves.
 
 Its listeners also take `AudioNavigator`'s, and `player.audio` is its `AudioNavigator`, for rate, volume, seeking, the media session and content protection. See [`AudioNavigator`](./audio/AudioNavigator.md).
 

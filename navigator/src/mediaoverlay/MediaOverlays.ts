@@ -1,6 +1,7 @@
-import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, Links, Locator, LocatorLocations, Manifest, Metadata, Profile, Publication, getCssSelector } from "@readium/shared";
+import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, Links, Locator, Manifest, Metadata, Profile, Publication, getCssSelector } from "@readium/shared";
 import { decodeTextref } from "@readium/guided-navigation";
 import { createLocator } from "@readium/speech";
+import { clipWithText } from "./clipWithText.ts";
 
 const TEXT_RANGE_ROLES = ["textRangeSmall", "textRangeLarge"];
 
@@ -25,6 +26,8 @@ export interface MediaOverlayClip {
  * in the order the reading order first reaches it, each in the order of its media overlay.
  */
 export class MediaOverlays {
+    private document?: { href: string; document: Promise<Document | undefined> };
+
     private constructor(
         private readonly publication: Publication,
         /** The audio reading order. A clip can repeat another, go back in its audio file, or be in another audio file than the previous one. */
@@ -101,23 +104,63 @@ export class MediaOverlays {
     }
 
     /**
-     * The clip of `locator`'s text: the first whose text or text range has its CSS selector, else the first in its resource.
-     * A text range is matched by its first clip.
+     * The clip of `locator`'s text: the first whose text, else text range, has its CSS selector.
+     * Else, when that selector selects another element of its resource, e.g. the first visible one, the first clip
+     * in that element, containing it or following it, reading the resource to find it, else the first clip of the next resource with one.
+     * Else the first clip of its resource, or of the next one with one.
      */
-    clipFor(locator: Locator): number | undefined {
+    async clipFor(locator: Locator): Promise<number | undefined> {
         const href = locator.href.split("#")[0];
         const selector = locator.locations ? getCssSelector(locator.locations) : undefined;
-        let first: number | undefined;
-        let inRange: number | undefined;
-        for (let index = 0; index < this.clips.length; index++) {
-            const clip = this.clips[index];
-            if (clip.href !== href) continue;
-            first ??= index;
-            if (!selector) return first;
-            if (decodeTextref(clip)?.cssSelector === selector) return index;
-            if (inRange === undefined && clip.range && decodeTextref({ textref: clip.range })?.cssSelector === selector) inRange = index;
+        if (selector) {
+            const index = clipWithText(this.clips, href, selector);
+            if (index !== undefined) return index;
+            const document = await this.documentOf(href);
+            const element = document && MediaOverlays.select(document, selector);
+            if (document && element) {
+                for (let index = 0; index < this.clips.length; index++) {
+                    const clip = this.clips[index];
+                    if (clip.href !== href) continue;
+                    const text = MediaOverlays.select(document, decodeTextref(clip)?.cssSelector ?? decodeTextref({ textref: clip.range })?.cssSelector);
+                    if (!text) continue;
+                    if (text === element || text.contains(element) || element.compareDocumentPosition(text) & (Node.DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_CONTAINED_BY)) return index;
+                }
+                const items = this.publication.readingOrder.items;
+                const next = items[this.publication.readingOrder.findIndexWithHref(href) + 1];
+                return next ? this.clipFrom(next.href) : undefined;
+            }
         }
-        return inRange ?? first;
+        return this.clipFrom(href);
+    }
+
+    // The last resource read is kept, as positions are often looked up again in the same one.
+    private documentOf(href: string): Promise<Document | undefined> {
+        if (this.document?.href !== href) this.document = { href, document: this.read(href) };
+        return this.document.document;
+    }
+
+    private async read(href: string): Promise<Document | undefined> {
+        const link = this.publication.readingOrder.findWithHref(href);
+        if (!link) return undefined;
+        const resource = this.publication.get(link);
+        try {
+            const document = await resource.readAsXML();
+            return document && document.getElementsByTagNameNS("*", "parsererror").length === 0 ? document : undefined;
+        } catch {
+            return undefined;
+        } finally {
+            resource.close();
+        }
+    }
+
+    // Selectors generated in a displayed resource can start with `:root > `, which a parsed document doesn't match.
+    private static select(document: Document, selector: string | undefined): Element | undefined {
+        if (!selector) return undefined;
+        try {
+            return document.querySelector(selector.replace(/^:root > /, "")) ?? undefined;
+        } catch {
+            return undefined;
+        }
     }
 
     /** Where playing the clip at `index` starts: 0 for the first clip of the audio reading order starting earliest in its audio file, as the audio before it is played. */
@@ -191,12 +234,9 @@ export class MediaOverlays {
             const children = link.children ? this.audioLinks(link.children.items) : [];
             const [href] = link.href.split("#");
             const cssSelector = decodeTextref({ textref: link.href })?.cssSelector;
-            const index = this.clipFor(new Locator({
-                href,
-                type: "text/html",
-                locations: new LocatorLocations({ otherLocations: cssSelector ? new Map([["cssSelector", cssSelector]]) : undefined }),
-            }));
-            if (index === undefined) return children;
+            const matched = cssSelector ? clipWithText(this.clips, href, cssSelector) : undefined;
+            const index = matched ?? this.clips.findIndex(clip => clip.href === href);
+            if (index < 0) return children;
             const audio = this.audioFile(this.clips[index].audio);
             return [new Link({
                 href: `${audio.href}#t=${this.startOf(index)}`,
