@@ -4,7 +4,7 @@ Media overlays synchronize a publication's text with recorded audio. They're pla
 
 ## Loading them
 
-`MediaOverlays.load()` fetches the Guided Navigation documents of the reading order, and resolves to `undefined` when none has audio. `hasMediaOverlays(publication)`, from `@readium/shared`, tells whether a resource of the reading order has media overlays, without fetching anything.
+`MediaOverlays.load()` fetches the Guided Navigation documents of the reading order, and resolves to `undefined` when none has audio. `hasMediaOverlays(publication)`, from `@readium/shared`, tells whether the publication has media overlays, per resource of the reading order or for the whole publication, without fetching anything.
 
 ```ts
 import { hasMediaOverlays } from "@readium/shared";

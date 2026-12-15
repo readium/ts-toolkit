@@ -25,7 +25,7 @@ export class PublicationGuidedNavigationProvider implements GuidedNavigationProv
     async guideFor(link: Link): Promise<GuidedNavigationObject[] | undefined> {
         const href = link.href.split("#")[0];
         if (!this.options.generateFromMarkup) {
-            const document = await this.publication.guideForLink(link, { skipAudio: true }).catch(() => undefined);
+            const document = await this.publication.guideForLink(link).catch(() => undefined);
             if (document) {
                 const guided = this.objectsIn(document.guided, href);
                 if (guided.length > 0 && this.isLocatable(guided)) return guided;

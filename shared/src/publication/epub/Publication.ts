@@ -1,6 +1,7 @@
 import { Links } from '../Link.ts';
 import { Publication } from '../Publication.ts';
 import { hasMediaOverlay } from './Link.ts';
+import { isMediaOverlayGuide } from './mediaOverlayGuide.ts';
 
 // EPUB extensions for Publication.
 // https://readium.org/webpub-manifest/schema/extensions/epub/subcollections.schema.json
@@ -31,8 +32,9 @@ export function getListOfVideoClips(pub: Publication): Links | undefined {
 }
 
 /**
- * Whether a resource of the publication's reading order has a media overlay.
+ * Whether the publication has media overlays: a resource of its reading order has one,
+ * or its links have one for the whole publication, as a media overlay alternate would be.
  */
 export function hasMediaOverlays(pub: Publication): boolean {
-  return pub.readingOrder.items.some(hasMediaOverlay);
+  return pub.readingOrder.items.some(hasMediaOverlay) || (pub.manifest.links?.items.some(isMediaOverlayGuide) ?? false);
 }

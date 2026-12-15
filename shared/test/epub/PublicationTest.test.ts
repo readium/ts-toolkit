@@ -94,12 +94,28 @@ describe('Epub Publication Tests', () => {
     readingOrder: [{ href: 'EPUB/georgia.xhtml', type: 'application/xhtml+xml', alternate: [alternate] }],
   })! });
 
-  it('has no media overlays with only a publication-wide guide', () => {
+  it('has no media overlays with only a publication-wide text-only guide', () => {
     const manifest = Manifest.deserialize({
       ...manifestJSON,
       links: [{ href: '~readium/guided-navigation.json{?ref}', templated: true, type: 'application/guided-navigation+json' }],
     });
     expect(hasMediaOverlays(new Publication({ manifest: manifest! }))).toBe(false);
+  });
+
+  it('has media overlays with the streamer\'s publication-wide media overlay', () => {
+    const manifest = Manifest.deserialize({
+      ...manifestJSON,
+      links: [{ href: '~readium/media-overlay.json{?ref}', templated: true, type: 'application/guided-navigation+json' }],
+    });
+    expect(hasMediaOverlays(new Publication({ manifest: manifest! }))).toBe(true);
+  });
+
+  it('has media overlays with a publication-wide guide that has a duration', () => {
+    const manifest = Manifest.deserialize({
+      ...manifestJSON,
+      links: [{ href: 'guided/publication.json', type: 'application/guided-navigation+json', duration: 3600 }],
+    });
+    expect(hasMediaOverlays(new Publication({ manifest: manifest! }))).toBe(true);
   });
 
   it('has no media overlays with a text-only guide as alternate', () => {

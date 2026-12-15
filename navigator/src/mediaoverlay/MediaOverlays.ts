@@ -47,7 +47,7 @@ export class MediaOverlays {
         const worker = async () => {
             while (next < items.length) {
                 const index = next++;
-                documents[index] = await publication.guideForLink(items[index]).catch(() => undefined);
+                documents[index] = await publication.guideForLink(items[index], { overlay: true }).catch(() => undefined);
             }
         };
         await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));

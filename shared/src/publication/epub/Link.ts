@@ -1,4 +1,5 @@
 import { Link } from '../Link.ts';
+import { isMediaOverlayGuide } from './mediaOverlayGuide.ts';
 
 // EPUB extensions for Link.
 
@@ -8,8 +9,5 @@ import { Link } from '../Link.ts';
  * or served as the Readium streamer's `~readium/media-overlay.json`.
  */
 export function hasMediaOverlay(link: Link): boolean {
-  return link.alternates?.items.some(alternate =>
-    alternate.type === 'application/guided-navigation+json' &&
-    (alternate.duration !== undefined || /(^|\/)~readium\/media-overlay\.json([?#{]|$)/.test(alternate.href))
-  ) ?? false;
+  return link.alternates?.items.some(isMediaOverlayGuide) ?? false;
 }
