@@ -17,6 +17,7 @@ import { ReadingHighlights } from "./ReadingHighlights.ts";
 import { ReadingFollower } from "./ReadingFollower.ts";
 import { ReadingTurns } from "./ReadingTurns.ts";
 import { ReadAloudManagerHost, ReadAloudManager, ReadAloudTarget } from "./ReadAloudManager.ts";
+import { HeadlessNavigator } from "./HeadlessNavigator.ts";
 import { ReadAloudSpeechManager } from "./ReadAloudSpeechManager.ts";
 import { ReadAloudMediaOverlayManager } from "./ReadAloudMediaOverlayManager.ts";
 import {
@@ -86,6 +87,7 @@ export interface ReadAloudConfiguration {
 /**
  * Reads a publication aloud with a speech engine, or plays its media overlays, alongside the navigator displaying it.
  * The text being read is highlighted, and the navigator follows it.
+ * With a `HeadlessNavigator`, it reads without displaying anything.
  * The speech engine is only created once speech is used.
  */
 export class ReadAloudNavigator {
@@ -356,8 +358,9 @@ export class ReadAloudNavigator {
         this.highlights.apply(this.highlighted.text, this.highlighted.word, { utterance: this._settings.utteranceStyle, word: this._settings.wordStyle });
     }
 
-    // Navigators without a layout of their own (WebPub) scroll.
+    // Without pages, HeadlessNavigator and navigators without a layout of their own (WebPub) scroll.
     private layout(): Layout {
+        if (this.navigator instanceof HeadlessNavigator) return Layout.scrolled;
         const metadata = this.navigator.publication.metadata;
         if (metadata.conformsTo?.includes(Profile.DIVINA) || metadata.effectiveLayout === Layout.fixed) return Layout.fixed;
         return this.navigator.layout === Layout.reflowable ? Layout.reflowable : Layout.scrolled;

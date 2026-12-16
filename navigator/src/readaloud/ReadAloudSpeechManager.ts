@@ -109,7 +109,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         this.follower = host.follower;
         this.turns = host.turns;
         this.pool = new GuidedNavigationPool(navigator.publication, configuration.provider ?? new PublicationGuidedNavigationProvider(navigator.publication));
-        this.units = new ReadingUnits(navigator);
+        this.units = new ReadingUnits(navigator, host.layout());
         const contentLanguages = ReadAloudSpeechManager.contentLanguagesOf(navigator.publication);
         this.ownsEngine = !configuration.engine;
         if (configuration.engine) {

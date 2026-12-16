@@ -40,10 +40,24 @@ What is read at once, and what is highlighted, depends on the navigator:
 | `EpubNavigator`, fixed layout | The displayed spread, then the next one, so sentences continue across its pages but are split at its edges | Utterance and word, on every page they're on | Spreads turned as needed |
 | `WebPubNavigator` | One resource at a time | Utterance and word | Pages turned as needed |
 | `DivinaNavigator` | One page at a time | None | Page by page |
+| `HeadlessNavigator` | One resource at a time | None | Its position, resource by resource |
 
 The word is highlighted, and `wordChanged` called, only with voices `@readium/speech` lists as reporting word boundaries. Voices listed without them may still report some, but unreliably, so they're ignored, and pages are turned by timing the speech instead.
 
 When scrolled, the text is followed once it goes under the `scrollPaddingTop` or `scrollPaddingBottom` of `EpubNavigator`, so set them to the height of the UI overlaying the content.
+
+### Without displaying the publication
+
+With a `HeadlessNavigator`, which navigates a publication without displaying it, it reads without displaying anything, for instance to listen to a publication rather than read it:
+
+```ts
+import { HeadlessNavigator, ReadAloudNavigator } from "@readium/navigator";
+
+const readAloud = new ReadAloudNavigator(new HeadlessNavigator(publication, initialPosition), listeners);
+await readAloud.play();
+```
+
+It reads as a scrolled navigator would, with no pages: `autoPause` at pages or spreads, `startInViewport` and `readFromPointer()` have no effect. Its position is the `initialPosition`, else the start of the publication, then each resource read, and `play()` starts from it as from any navigator's. `utteranceChanged` gives the text being read, to keep the position.
 
 ## Using another engine
 
@@ -136,6 +150,8 @@ await readAloud.previous();    // Previous utterance, or text range with media o
 readAloud.state;               // "idle" | "loading" | "ready" | "playing" | "paused"
 await readAloud.destroy();
 ```
+
+Speech starts from the utterance with the locator's CSS selector and text, else its CSS selector, else its text, and otherwise from the start of the locator's resource: a progression doesn't place it in the resource. Selectors are compared as written, so one written otherwise, such as the one `firstVisibleElementLocator()` returns, is found by the locator's text. Media overlays start as [they do](#media-overlays).
 
 Voices are listed with `getVoices()`, and set with the `voice` preference. `getLanguages()` lists the base languages voices can be had in, for instance to pick a `primaryLanguageOverride`: with the default engine, those of every voice of the browser, without loading the voices of languages other than the publication's. `getPublicationLanguages()` returns the publication's languages as voices are loaded for them, with `primaryLanguageOverride` in place of the primary one.
 
