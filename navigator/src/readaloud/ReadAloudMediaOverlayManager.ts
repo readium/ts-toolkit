@@ -141,7 +141,10 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         this.follower.attach();
         this.awaitedHref = undefined;
         this.follower.followedHref = undefined;
-        this.follow();
+        const href = this.navigator.currentLocator.href.split("#")[0];
+        // The layout last reported is the text's resource, not the one the reader moved to.
+        if (this.layout() !== Layout.fixed && this.text.href !== href) this.follower.follow(this.text);
+        else this.follow();
         return true;
     }
 

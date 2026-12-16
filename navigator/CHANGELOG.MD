@@ -17,6 +17,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 ### Fixed
 
 - Read aloud with media overlays referencing their text by element gives that text to `utteranceChanged` and `wordChanged`, and switching to speech goes on from the same text instead of the start of its resource
+- Reattaching read aloud with media overlays goes back to the text being read when the reader moved to another resource, as with speech, instead of staying there
 - Speech starting from a locator's text finds it when it runs over several utterances, such as a paragraph starting with a short sentence, instead of starting from the start of its resource
 
 ## [2.20.0-beta.1] – 2026-12-16
