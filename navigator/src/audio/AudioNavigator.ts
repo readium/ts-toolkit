@@ -15,6 +15,7 @@ import { ContextMenuEvent, SuspiciousActivityEvent } from "@readium/navigator-ht
 import { AudioNavigatorProtector } from "./protection/AudioNavigatorProtector.ts";
 import { NAVIGATOR_SUSPICIOUS_ACTIVITY_EVENT } from "../protection/NavigatorProtector.ts";
 import { KeyboardPeripherals, NAVIGATOR_KEYBOARD_PERIPHERAL_EVENT } from "../peripherals/KeyboardPeripherals.ts";
+import { NavigatorMediaSession } from "../helpers/NavigatorMediaSession.ts";
 
 export interface AudioMetadata {
     duration: number;
@@ -109,7 +110,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private _defaults: AudioDefaults;
     private _settings: AudioSettings;
     private _preferencesEditor: AudioPreferencesEditor | null = null;
-    private _mediaSessionEnabled: boolean = false;
+    private readonly mediaSession: NavigatorMediaSession;
     private pool: AudioPoolManager;
     private readonly _navigatorProtector: AudioNavigatorProtector | null = null;
     private _currentTimelineItem: TimelineItem | undefined;
@@ -136,6 +137,17 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         super();
         this.pub = publication;
         this.listeners = defaultListeners(listeners);
+        this.mediaSession = new NavigatorMediaSession(publication, {
+            play: () => this.play(),
+            pause: () => this.pause(),
+            previoustrack: () => this.goBackward(false, () => {}),
+            nexttrack: () => this.goForward(false, () => {}),
+            seekbackward: (details) => this.jump(-(details.seekOffset || 10)),
+            seekforward: (details) => this.jump(details.seekOffset || 10),
+        }, () => {
+            const trackIndex = this.currentTrackIndex();
+            return this.pub.readingOrder.items[trackIndex]?.title || `Track ${trackIndex + 1}`;
+        });
 
         this._preferences = new AudioPreferences(configuration.preferences);
         this._defaults = new AudioDefaults(configuration.defaults);
@@ -295,9 +307,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         this.listeners.positionChanged(this.currentLocator);
         if (load !== this._load) return false;
 
-        if (options.mediaSession && this._settings.enableMediaSession) {
-            this.updateMediaSessionMetadata();
-        }
+        if (options.mediaSession) this.mediaSession.update();
 
         this._load = null;
         if (load.play) this.play();
@@ -339,13 +349,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
         if (this.positionPollInterval !== null) this.startPositionPolling();
 
-        if (this._settings.enableMediaSession && !this._mediaSessionEnabled) {
-            this._mediaSessionEnabled = true;
-            this.setupMediaSession();
-        } else if (!this._settings.enableMediaSession && this._mediaSessionEnabled) {
-            this._mediaSessionEnabled = false;
-            this.destroyMediaSession();
-        }
+        this.mediaSession.enable(this._settings.enableMediaSession);
     }
 
     get publication(): Publication {
@@ -361,9 +365,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         if (item !== this._currentTimelineItem) {
             this._currentTimelineItem = item;
             this.listeners.timelineItemChanged(item);
-            if (this._settings.enableMediaSession) {
-                this.updateMediaSessionMetadata();
-            }
+            this.mediaSession.update();
         }
     }
 
@@ -663,32 +665,6 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         }
     }
 
-    private setupMediaSession(): void {
-        if (!("mediaSession" in navigator)) return;
-        navigator.mediaSession.setActionHandler("play", () => this.play());
-        navigator.mediaSession.setActionHandler("pause", () => this.pause());
-        navigator.mediaSession.setActionHandler("previoustrack", () => this.goBackward(false, () => {}));
-        navigator.mediaSession.setActionHandler("nexttrack", () => this.goForward(false, () => {}));
-        navigator.mediaSession.setActionHandler("seekbackward", (details) => this.jump(-(details.seekOffset || 10)));
-        navigator.mediaSession.setActionHandler("seekforward", (details) => this.jump(details.seekOffset || 10));
-        this.updateMediaSessionMetadata();
-    }
-
-    private updateMediaSessionMetadata(): void {
-        if (!("mediaSession" in navigator)) return;
-        const trackIndex = this.currentTrackIndex();
-        const track = this.pub.readingOrder.items[trackIndex];
-        const cover = this.pub.getCover();
-        navigator.mediaSession.metadata = new MediaMetadata({
-            title: track?.title || `Track ${trackIndex + 1}`,
-            artist: this.pub.metadata.authors
-                ? this.pub.metadata.authors.items.map((a) => a.name.getTranslation()).join(", ")
-                : undefined,
-            album: this.pub.metadata.title.getTranslation(),
-            artwork: cover ? [{ src: cover.toURL(this.pub.baseURL) ?? cover.href, type: cover.type }] : undefined,
-        });
-    }
-
     private startPositionPolling(): void {
         this.stopPositionPolling();
         this.positionPollInterval = setInterval(() => {
@@ -875,23 +851,12 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         remote.ondisconnect = () => this.listeners.remotePlaybackStateChanged("disconnected");
     }
 
-    private destroyMediaSession(): void {
-        if (!("mediaSession" in navigator)) return;
-        navigator.mediaSession.metadata = null;
-        navigator.mediaSession.setActionHandler("play", null);
-        navigator.mediaSession.setActionHandler("pause", null);
-        navigator.mediaSession.setActionHandler("previoustrack", null);
-        navigator.mediaSession.setActionHandler("nexttrack", null);
-        navigator.mediaSession.setActionHandler("seekbackward", null);
-        navigator.mediaSession.setActionHandler("seekforward", null);
-    }
-
     destroy(): void {
         this._destroyed = true;
         this._load = null;
         this.stopPositionPolling();
         this._stopStalledWatchdog();
-        this.destroyMediaSession();
+        this.mediaSession.enable(false);
         if (this._suspiciousActivityListener) {
             window.removeEventListener(NAVIGATOR_SUSPICIOUS_ACTIVITY_EVENT, this._suspiciousActivityListener);
         }

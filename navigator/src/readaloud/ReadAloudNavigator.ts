@@ -1,4 +1,4 @@
-import { Layout, Locator, MediaOverlay, Profile } from "@readium/shared";
+import { Layout, Locator, MediaOverlay, Profile, TimelineItem } from "@readium/shared";
 import { FrameClickEvent, PointedPieceRule } from "@readium/navigator-html-injectables";
 import {
     ContextualizationOverrides,
@@ -16,6 +16,7 @@ import { ReadFromPointerRule, defaultReadFromPointerRules } from "./ReadFromPoin
 import { ReadingHighlights } from "./ReadingHighlights.ts";
 import { ReadingFollower } from "./ReadingFollower.ts";
 import { ReadingTurns } from "./ReadingTurns.ts";
+import { NavigatorMediaSession } from "../helpers/NavigatorMediaSession.ts";
 import { ReadAloudManagerHost, ReadAloudManager, ReadAloudTarget } from "./ReadAloudManager.ts";
 import { HeadlessNavigator } from "./HeadlessNavigator.ts";
 import { ReadAloudSpeechManager } from "./ReadAloudSpeechManager.ts";
@@ -101,6 +102,8 @@ export class ReadAloudNavigator {
     private readonly highlights: ReadingHighlights;
     private readonly follower: ReadingFollower;
     private readonly turns: ReadingTurns;
+    private readonly mediaSession: NavigatorMediaSession;
+    private timelineItem?: TimelineItem;
     private readonly unsubscribers: (() => void)[] = [];
     private readonly _defaults: ReadAloudDefaults;
     private _preferences: ReadAloudPreferences;
@@ -137,12 +140,24 @@ export class ReadAloudNavigator {
             autoPause: () => this._settings.autoPause,
             layout: () => this.layout(),
         });
+        this.mediaSession = new NavigatorMediaSession(navigator.publication, {
+            play: () => void this.play(),
+            pause: () => this.pause(),
+            previoustrack: () => void this.previous(),
+            nexttrack: () => void this.next(),
+        }, () => this.timelineItem?.title ?? navigator.publication.metadata.title.getTranslation());
         this._preferences = new ReadAloudPreferences(configuration.preferences);
         this._defaults = new ReadAloudDefaults(configuration.defaults);
         this.displayed = navigator.viewport?.readingOrder ?? [];
         this.managerHost = {
             navigator,
-            listeners,
+            listeners: {
+                ...listeners,
+                utteranceChanged: utterance => {
+                    this.timelineChanged(utterance.locators[0]);
+                    listeners.utteranceChanged?.(utterance);
+                },
+            },
             follower: this.follower,
             turns: this.turns,
             settings: () => this._settings,
@@ -153,6 +168,7 @@ export class ReadAloudNavigator {
             stateChanged: () => this.stateChanged(),
         };
         this._settings = this.resolveSettings();
+        this.mediaSession.enable(this._settings.enableMediaSession);
         this.listen();
     }
 
@@ -309,6 +325,7 @@ export class ReadAloudNavigator {
         this.unsubscribers.length = 0;
         const destroyed = Promise.all([this._speechManager?.destroy(), this._mediaOverlayManager?.destroy()]);
         this.follower.destroy();
+        this.mediaSession.enable(false);
         this.holdWakeLock(false);
         await destroyed;
     }
@@ -337,6 +354,7 @@ export class ReadAloudNavigator {
 
     private updateSettings() {
         this._settings = this.resolveSettings();
+        this.mediaSession.enable(this._settings.enableMediaSession);
     }
 
     private speechSettings(): SpeechSettings {
@@ -392,6 +410,15 @@ export class ReadAloudNavigator {
         this.wakeLock = undefined;
     }
 
+    // The media controls show the table of contents entry of the text being read.
+    private timelineChanged(locator: Locator | undefined) {
+        if (!locator) return;
+        const item = this.navigator.publication.timeline.locate(locator);
+        if (item === this.timelineItem) return;
+        this.timelineItem = item;
+        this.mediaSession.update();
+    }
+
     private stateChanged() {
         const manager = this.activeManager;
         const state = this.state;
@@ -400,6 +427,8 @@ export class ReadAloudNavigator {
         // Navigation stays locked through paused loads, as they move the reader once ready.
         this.follower.lockNavigation(!this.detachable && (loading || state === "playing"));
         this.holdWakeLock(loading ? !manager!.loadPaused : state === "playing");
+        // Loading keeps the state it settles from.
+        if (state !== "loading") this.mediaSession.setPlaybackState(state === "playing" ? "playing" : state === "idle" ? "none" : "paused");
         if (state === this.lastState) return;
         this.lastState = state;
         this.listeners.stateChanged?.(state);

@@ -23,6 +23,7 @@ export class ReadAloudSettings implements ConfigurableSettings {
   readFromPointer: boolean;
   mediaOverlay: boolean;
   classNames: boolean;
+  enableMediaSession: boolean;
   rate: number;
   pitch: number;
   volume: number;
@@ -51,6 +52,7 @@ export class ReadAloudSettings implements ConfigurableSettings {
     this.readFromPointer = preferences.readFromPointer ?? defaults.readFromPointer;
     this.mediaOverlay = preferences.mediaOverlay ?? defaults.mediaOverlay;
     this.classNames = preferences.classNames ?? defaults.classNames;
+    this.enableMediaSession = preferences.enableMediaSession ?? defaults.enableMediaSession;
     this.rate = speech.rate;
     this.pitch = speech.pitch;
     this.volume = speech.volume;

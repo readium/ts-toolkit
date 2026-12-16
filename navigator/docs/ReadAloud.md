@@ -242,6 +242,7 @@ It has the preferences of `@readium/speech` (`rate`, `pitch`, `volume`, `verbosi
 - `readFromPointer`: whether `readFromPointer()` starts reading from a click or tap, `true` by default. See [Reading from a click or tap](#reading-from-a-click-or-tap).
 - `mediaOverlay`: whether the media overlays given in the `mediaOverlays` configuration are played in place of speech, `false` by default. See [Media overlays](#media-overlays).
 - `classNames`: whether, with media overlays, the publication's `activeClass` and `playbackActiveClass` are applied, `false` by default. See [Media overlays](#media-overlays).
+- `enableMediaSession`: whether the browser's media controls (lock screen, notification, media keys) show the publication, its author, cover and the table of contents entry being read, and play, pause, and move to the previous or next utterance, `true` by default. With media overlays, they control reading aloud, not the audio files. Browsers may not show them for speech synthesis, as no media element plays.
 - `utteranceStyle` and `wordStyle`: the [decoration style](./epub/Decorations.md) of the utterance and the word being spoken, `false` to not decorate them. A custom template is used by registering it in the `EpubNavigator` or `WebPubNavigator` configuration's `decoratorConfig.decorationTemplates` and referencing it by name, e.g. `{ type: "myTemplate" }`.
 
 Decorations are applied in the `readaloud-utterance` and `readaloud-word` groups, and class names in the `readaloud-active` and `readaloud-playback-active` groups.

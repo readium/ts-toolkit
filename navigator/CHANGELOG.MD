@@ -11,6 +11,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 - `HeadlessNavigator`, navigating a publication without displaying it: going to a locator only moves its position. With it, `ReadAloudNavigator` reads a publication aloud, with speech or its media overlays, without displaying anything
 - `MediaOverlays.withText(locator)`, adding the text of the element a locator's CSS selector selects, read from its resource
+- `enableMediaSession` read-aloud preference, `true` by default: the browser's media controls show the publication and the table of contents entry being read, and play, pause and move by utterance. With media overlays, they replace those of their `AudioNavigator`, which moved by audio file
 
 ### Fixed
 

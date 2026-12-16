@@ -44,7 +44,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
    * @param layout How the publication is displayed: `Layout.reflowable` for columns, `Layout.scrolled` when scrolled.
    */
   constructor(initialPreferences: ReadAloudPreferences, settings: ReadAloudSettings, speechEditor: () => SpeechPreferencesEditor, layout: Layout) {
-    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, classNames } = initialPreferences;
+    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, classNames, enableMediaSession } = initialPreferences;
     this.speechEditor = speechEditor;
     this.own = new ReadAloudPreferences({
       autoPause: initialPreferences.autoPause,
@@ -55,6 +55,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       readFromPointer,
       mediaOverlay,
       classNames,
+      enableMediaSession,
       utteranceStyle: initialPreferences.utteranceStyle,
       wordStyle: initialPreferences.wordStyle
     });
@@ -77,6 +78,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       readFromPointer: this.own.readFromPointer,
       mediaOverlay: this.own.mediaOverlay,
       classNames: this.own.classNames,
+      enableMediaSession: this.own.enableMediaSession,
       utteranceStyle: this.own.utteranceStyle,
       wordStyle: this.own.wordStyle
     });
@@ -93,6 +95,7 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       readFromPointer: null,
       mediaOverlay: null,
       classNames: null,
+      enableMediaSession: null,
       utteranceStyle: null,
       wordStyle: null
     });
@@ -254,6 +257,17 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
       isEffective: this.settings.mediaOverlay,
       onChange: (newValue) => {
         this.updatePreference("classNames", newValue ?? null);
+      }
+    });
+  }
+
+  get enableMediaSession(): BooleanPreference {
+    return new BooleanPreference({
+      initialValue: this.own.enableMediaSession,
+      effectiveValue: this.settings.enableMediaSession,
+      isEffective: true,
+      onChange: (newValue) => {
+        this.updatePreference("enableMediaSession", newValue ?? null);
       }
     });
   }

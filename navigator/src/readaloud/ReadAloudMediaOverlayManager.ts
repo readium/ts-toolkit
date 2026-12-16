@@ -65,6 +65,9 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
             textChanged: (text, range) => this.textChanged(text, range),
             stalled: stalled => this.listeners.waiting?.(stalled),
             error: error => this.listeners.error?.(error),
+        }, undefined, {
+            // Read aloud's own media session controls reading, not the audio files.
+            audio: { preferences: { enableMediaSession: false }, defaults: {} },
         });
         this.applySettings();
     }

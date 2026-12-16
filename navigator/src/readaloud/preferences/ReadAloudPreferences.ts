@@ -44,6 +44,8 @@ export interface IReadAloudPreferences {
   mediaOverlay?: boolean | null,
   /** Whether the media overlays' `activeClass` goes on the text read, in place of highlights, and their `playbackActiveClass` on its document while playing */
   classNames?: boolean | null,
+  /** Whether the browser's media controls (lock screen, notification, media keys) show and control what is read */
+  enableMediaSession?: boolean | null,
   rate?: number | null,
   pitch?: number | null,
   volume?: number | null,
@@ -72,6 +74,7 @@ export class ReadAloudPreferences implements ConfigurablePreferences<ReadAloudPr
   readFromPointer?: boolean | null;
   mediaOverlay?: boolean | null;
   classNames?: boolean | null;
+  enableMediaSession?: boolean | null;
   rate?: number | null;
   pitch?: number | null;
   volume?: number | null;
@@ -79,7 +82,7 @@ export class ReadAloudPreferences implements ConfigurablePreferences<ReadAloudPr
   wordStyle?: ReadAloudDecorationStyle | null;
 
   constructor(preferences: IReadAloudPreferences = {}) {
-    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, classNames, ...speechPreferences } = preferences;
+    const { primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, classNames, enableMediaSession, ...speechPreferences } = preferences;
     const speech = new SpeechPreferences({ ...speechPreferences, autoPause: undefined });
     this.format = speech.format;
     this.interruptions = speech.interruptions;
@@ -99,6 +102,7 @@ export class ReadAloudPreferences implements ConfigurablePreferences<ReadAloudPr
     this.readFromPointer = ensureBoolean(readFromPointer);
     this.mediaOverlay = ensureBoolean(mediaOverlay);
     this.classNames = ensureBoolean(classNames);
+    this.enableMediaSession = ensureBoolean(enableMediaSession);
     this.rate = speech.rate;
     this.pitch = speech.pitch;
     this.volume = speech.volume;
