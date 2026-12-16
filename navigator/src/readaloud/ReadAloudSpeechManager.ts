@@ -840,7 +840,28 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         if (this.layout() === Layout.fixed && reached.some(locator => locator && this.host.displayed().includes(locator.href))) this.follower.setDetached(false);
         const page = this.followUtterance(utterance, locators);
         if (page) locators.push(page);
-        this.listeners.utteranceChanged?.({ text: utterance.plain ?? "", locators });
+        const progression = this.progressionOf(utterance);
+        this.listeners.utteranceChanged?.({
+            text: utterance.plain ?? "",
+            locators: progression === undefined ? locators : locators.map(locator => locator.copyWithLocations({ progression }))
+        });
+    }
+
+    // How far into its resource the utterance starts, by the text read before it.
+    private progressionOf(utterance: ReadiumSpeechUtterance): number | undefined {
+        const href = this.hrefsOf(utterance)[0];
+        if (!href) return undefined;
+        let before = 0;
+        let total = 0;
+        let found = false;
+        for (const other of this.speech.getContentQueue()) {
+            if (!this.hrefsOf(other).includes(href)) continue;
+            if (other === utterance) found = true;
+            const length = ReadAloudSpeechManager.unspaced(resolveUtteranceSourceText(other) ?? other.plain ?? "").length;
+            if (!found) before += length;
+            total += length;
+        }
+        return found && total > 0 ? before / total : undefined;
     }
 
     private locatorsOf(utterance: ReadiumSpeechUtterance): Locator[] {

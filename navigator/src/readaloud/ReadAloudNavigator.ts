@@ -79,6 +79,8 @@ export interface ReadAloudConfiguration {
     segmentationOverrides?: SegmentationOverrides;
     /** Rewrites of ASCII imitations of symbols, merged by key over `builtInSubstitutions`, a `null` rule removing one, as `@readium/speech`'s `ReadiumSpeechNavigator` takes them. */
     substitutions?: SubstitutionTable;
+    /** The publication's positions, giving the locators read their position and total progression. */
+    positions?: Locator[];
     /** The publication's media overlays, read in place of speech with the `mediaOverlay` preference. */
     mediaOverlays?: MediaOverlays;
     /** The class names of the `classNames` preference, when the publication has no `activeClass`. */
@@ -155,7 +157,7 @@ export class ReadAloudNavigator {
                 ...listeners,
                 utteranceChanged: utterance => {
                     this.timelineChanged(utterance.locators[0]);
-                    listeners.utteranceChanged?.(utterance);
+                    listeners.utteranceChanged?.({ ...utterance, locators: utterance.locators.map(locator => this.positioned(locator)) });
                 },
             },
             follower: this.follower,
@@ -408,6 +410,20 @@ export class ReadAloudNavigator {
     private releaseWakeLock() {
         void this.wakeLock?.then(sentinel => sentinel?.release()).catch(() => {});
         this.wakeLock = undefined;
+    }
+
+    // With the position and total progression of the last position starting by then in its resource, as the EPUB navigator does.
+    private positioned(locator: Locator): Locator {
+        const progression = locator.locations?.progression;
+        const positions = this.configuration.positions;
+        if (progression === undefined || !positions?.length) return locator;
+        const href = locator.href.split("#")[0];
+        const position = positions.filter(p => p.href === href).findLast(p => (p.locations.progression ?? 0) <= progression);
+        if (!position) return locator;
+        return locator.copyWithLocations({
+            position: position.locations.position,
+            totalProgression: position.locations.totalProgression
+        });
     }
 
     // The media controls show the table of contents entry of the text being read.

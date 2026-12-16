@@ -32,6 +32,8 @@ It speaks with `@readium/speech`'s `WebSpeechEngine`, with the voices of the pub
 
 An utterance can run across several resources, for instance a sentence continuing on the next page of a fixed layout, so `utteranceChanged` receives one locator per resource.
 
+Its locators have the `progression` in their resource where the utterance starts: by the text before it with speech, by the clips before it with media overlays. Given the publication's positions in the `positions` configuration, they also have the `position` and `totalProgression` of the last position starting by then, as the locators of `EpubNavigator` do.
+
 What is read at once, and what is highlighted, depends on the navigator:
 
 | Navigator | Read | Highlighting | Following |
@@ -53,11 +55,11 @@ With a `HeadlessNavigator`, which navigates a publication without displaying it,
 ```ts
 import { HeadlessNavigator, ReadAloudNavigator } from "@readium/navigator";
 
-const readAloud = new ReadAloudNavigator(new HeadlessNavigator(publication, initialPosition), listeners);
+const readAloud = new ReadAloudNavigator(new HeadlessNavigator(publication, initialPosition), listeners, { positions });
 await readAloud.play();
 ```
 
-It reads as a scrolled navigator would, with no pages: `autoPause` at pages or spreads, `startInViewport` and `readFromPointer()` have no effect. Its position is the `initialPosition`, else the start of the publication, then each resource read, and `play()` starts from it as from any navigator's. `utteranceChanged` gives the text being read, to keep the position.
+It reads as a scrolled navigator would, with no pages: `autoPause` at pages or spreads, `startInViewport` and `readFromPointer()` have no effect. Its position is the `initialPosition`, else the start of the publication, then each resource read, and `play()` starts from it as from any navigator's. `utteranceChanged` gives the text being read, to keep the position, and with the `positions` configuration, how far into the publication it is.
 
 ## Using another engine
 

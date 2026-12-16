@@ -257,21 +257,33 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
             this.lastText = text;
             this.applyPlaybackActiveClass();
         }
-        if (clip && text) void this.report(clip.range ?? clip.textref, text, range);
+        if (clip && text) void this.report(clip, text, range);
         this.show(previous);
     }
 
     // Reported with their text once read from their resource, unless other text is read by then.
-    private async report(utterance: string, text: Locator, range: Locator | undefined) {
+    private async report(clip: MediaOverlayClip, text: Locator, range: Locator | undefined) {
+        const utterance = clip.range ?? clip.textref;
         const [withText, rangeWithText] = await Promise.all([this.mediaOverlays.withText(text), range && this.mediaOverlays.withText(range)]);
         if (this.text !== text) return;
         this.reported = { text, withText };
         if (utterance !== this.utterance) {
             const read = rangeWithText ?? withText;
-            this.listeners.utteranceChanged?.({ text: read.text?.highlight ?? "", locators: [read] });
+            const progression = this.progressionOf(clip);
+            this.listeners.utteranceChanged?.({
+                text: read.text?.highlight ?? "",
+                locators: [progression === undefined ? read : read.copyWithLocations({ progression })]
+            });
         }
         this.utterance = utterance;
         if (range) this.listeners.wordChanged?.(withText, withText.text?.highlight ?? "");
+    }
+
+    // How far into its resource the clip is, by the clips before it.
+    private progressionOf(clip: MediaOverlayClip): number | undefined {
+        const clips = this.mediaOverlays.clips.filter(other => other.href === clip.href);
+        const index = clips.indexOf(clip);
+        return index >= 0 ? index / clips.length : undefined;
     }
 
     // The text gets `activeClass` in place of the highlights.
