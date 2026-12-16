@@ -613,14 +613,17 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     }
 
     // The first utterance in `from`'s resource, refined by its CSS selector and text, then by either, when they match one.
+    // The text may run over several utterances, e.g. after a short first sentence.
     private startIndex(queue: ReadiumSpeechUtterance[], from: Locator): number {
         const href = from.href.split("#")[0];
         const selector = from.locations ? getCssSelector(from.locations) : undefined;
         const quote = from.text?.highlight?.trim().slice(0, 40);
-        const pageQuote = quote && ReadAloudSpeechManager.collapsed(quote);
+        const unspacedQuote = quote && ReadAloudSpeechManager.unspaced(quote);
         let first = -1;
         let bySelector = -1;
-        let byText = -1;
+        // Utterance boundaries can add or drop whitespace, so the text is found without it.
+        let read = "";
+        const starts: { index: number; at: number }[] = [];
         for (let i = 0; i < queue.length; i++) {
             const pieces = this.piecesOf(queue[i]).filter(piece => piece.href?.split("#")[0] === href);
             if (pieces.length === 0) continue;
@@ -629,10 +632,14 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
             const selected = selector ? pieces.filter(piece => piece.cssSelector === selector) : [];
             if (selected.some(piece => !quote || piece.text?.highlight?.includes(quote))) return i;
             if (bySelector === -1 && selected.length > 0) bySelector = i;
-            if (byText === -1 && pageQuote && ReadAloudSpeechManager.collapsed(resolveUtteranceSourceText(queue[i]) ?? queue[i].plain ?? "").includes(pageQuote)) byText = i;
+            starts.push({ index: i, at: read.length });
+            read += ReadAloudSpeechManager.unspaced(resolveUtteranceSourceText(queue[i]) ?? queue[i].plain ?? "");
         }
         if (bySelector !== -1) return bySelector;
-        return byText !== -1 ? byText : Math.max(first, 0);
+        const at = unspacedQuote ? read.indexOf(unspacedQuote) : -1;
+        if (at === -1) return Math.max(first, 0);
+        // The last one starting by then, as one without text starts where the next one does.
+        return starts[starts.findLastIndex(start => start.at <= at)].index;
     }
 
     // The first utterance starting in view, or else the one going on at its top, once `queue` is laid out.
@@ -1047,6 +1054,10 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     // The frame counts offsets with each run of whitespace as one character.
     private static collapsed(text: string): string {
         return text.replace(/\s+/g, " ");
+    }
+
+    private static unspaced(text: string): string {
+        return text.replace(/\s+/g, "");
     }
 
     private locatorFor(locate: LocatorOptions): Locator | undefined {

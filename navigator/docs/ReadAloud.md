@@ -151,7 +151,7 @@ readAloud.state;               // "idle" | "loading" | "ready" | "playing" | "pa
 await readAloud.destroy();
 ```
 
-Speech starts from the utterance with the locator's CSS selector and text, else its CSS selector, else its text, and otherwise from the start of the locator's resource: a progression doesn't place it in the resource. Selectors are compared as written, so one written otherwise, such as the one `firstVisibleElementLocator()` returns, is found by the locator's text. Media overlays start as [they do](#media-overlays).
+Speech starts from the utterance with the locator's CSS selector and text, else its CSS selector, else the utterance its text starts in, even when the text runs over several, and otherwise from the start of the locator's resource: a progression doesn't place it in the resource. Selectors are compared as written, so one written otherwise, such as the one `firstVisibleElementLocator()` returns, is found by the locator's text. Media overlays start as [they do](#media-overlays).
 
 Voices are listed with `getVoices()`, and set with the `voice` preference. `getLanguages()` lists the base languages voices can be had in, for instance to pick a `primaryLanguageOverride`: with the default engine, those of every voice of the browser, without loading the voices of languages other than the publication's. `getPublicationLanguages()` returns the publication's languages as voices are loaded for them, with `primaryLanguageOverride` in place of the primary one.
 
