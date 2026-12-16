@@ -32,6 +32,8 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
     private range?: Locator;
     // The text range, or clip outside one, last reported as the utterance, kept through gaps between clips.
     private utterance?: string;
+    // The text being read, with its text once read from its resource.
+    private reported?: { text: Locator; withText: Locator };
     // The text last read, whose document gets `playbackActiveClass` while playing.
     private lastText?: Locator;
     // Paused before text on another page or outside the displayed spread, so moving to other text resumes.
@@ -117,6 +119,7 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         this.settleLayout?.(false);
         this.player.stop();
         this.utterance = undefined;
+        this.reported = undefined;
         this.lastText = undefined;
         this.unwatch();
         this.follower.attach();
@@ -140,7 +143,7 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
     }
 
     textLocator(): Locator | undefined {
-        return this.text;
+        return this.reported && this.reported.text === this.text ? this.reported.withText : this.text;
     }
 
     async submitPreferences(): Promise<void> {
@@ -251,16 +254,21 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
             this.lastText = text;
             this.applyPlaybackActiveClass();
         }
-        if (clip && text) {
-            const utterance = clip.range ?? clip.textref;
-            if (utterance !== this.utterance) {
-                const read = range ?? text;
-                this.listeners.utteranceChanged?.({ text: read.text?.highlight ?? "", locators: [read] });
-            }
-            this.utterance = utterance;
-            if (range) this.listeners.wordChanged?.(text, text.text?.highlight ?? "");
-        }
+        if (clip && text) void this.report(clip.range ?? clip.textref, text, range);
         this.show(previous);
+    }
+
+    // Reported with their text once read from their resource, unless other text is read by then.
+    private async report(utterance: string, text: Locator, range: Locator | undefined) {
+        const [withText, rangeWithText] = await Promise.all([this.mediaOverlays.withText(text), range && this.mediaOverlays.withText(range)]);
+        if (this.text !== text) return;
+        this.reported = { text, withText };
+        if (utterance !== this.utterance) {
+            const read = rangeWithText ?? withText;
+            this.listeners.utteranceChanged?.({ text: read.text?.highlight ?? "", locators: [read] });
+        }
+        this.utterance = utterance;
+        if (range) this.listeners.wordChanged?.(withText, withText.text?.highlight ?? "");
     }
 
     // The text gets `activeClass` in place of the highlights.

@@ -1,4 +1,4 @@
-import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, Links, Locator, Manifest, Metadata, Profile, Publication, getCssSelector, getTime } from "@readium/shared";
+import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, Links, Locator, LocatorText, Manifest, Metadata, Profile, Publication, getCssSelector, getTime } from "@readium/shared";
 import { decodeTextref } from "@readium/guided-navigation";
 import { createLocator } from "@readium/speech";
 import { clipWithText } from "./clipWithText.ts";
@@ -147,6 +147,20 @@ export class MediaOverlays {
             if (clip.start <= time && (found === undefined || clip.start > this.clips[found].start)) found = index;
         }
         return found ?? first;
+    }
+
+    /**
+     * `locator` with the text of the element its CSS selector selects, read from its resource,
+     * as a clip may only reference its text by element. Unchanged when it has text, or none is found.
+     */
+    async withText(locator: Locator): Promise<Locator> {
+        if (locator.text?.highlight) return locator;
+        const selector = locator.locations ? getCssSelector(locator.locations) : undefined;
+        if (!selector) return locator;
+        const document = await this.documentOf(locator.href.split("#")[0]);
+        const text = document && MediaOverlays.select(document, selector)?.textContent?.replace(/\s+/g, " ").trim();
+        if (!text) return locator;
+        return new Locator({ href: locator.href, type: locator.type, title: locator.title, locations: locator.locations, text: new LocatorText({ highlight: text }) });
     }
 
     // The last resource read is kept, as positions are often looked up again in the same one.

@@ -115,7 +115,7 @@ const readAloud = new ReadAloudNavigator(navigator, listeners, {
 
 The audio drives playback, through the audio reading order of the media overlays, and the text follows it, back and forth between the pages of a spread or across resources. Resources without media overlays are never reached. See [How they play](./MediaOverlays.md#how-they-play).
 
-The text range being read is highlighted with `utteranceStyle`, and the text in it with `wordStyle`. Outside a text range, the text is highlighted with `utteranceStyle`. Nothing is highlighted while the audio is outside every clip. `utteranceChanged` receives the text range, or the text outside one, and `wordChanged` the text in a text range. `next()` and `previous()` move by text range, or by text outside one.
+The text range being read is highlighted with `utteranceStyle`, and the text in it with `wordStyle`. Outside a text range, the text is highlighted with `utteranceStyle`. Nothing is highlighted while the audio is outside every clip. `utteranceChanged` receives the text range, or the text outside one, and `wordChanged` the text in a text range, with their text read from their resource when the media overlay only references their element. `next()` and `previous()` move by text range, or by text outside one.
 
 Playing starts from the text at the locator, else from the first text of its resource, else of the next resource with media overlays. `startInViewport`, `readFromPointer()`, moving away, `autoPause`, `pauseDuration`, `rate` and `volume` apply as they do for speech, except:
 
