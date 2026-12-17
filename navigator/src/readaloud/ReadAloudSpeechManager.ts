@@ -186,7 +186,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         }
         if (!from && state === "playing") return;
         this.follower.attach();
-        await this.start(from ?? this.navigator.currentLocator, !from && this.settings.startInViewport);
+        await this.start(from ?? this.resourceStart(), !from && this.settings.startInViewport);
     }
 
     async readFromPointer(event: FrameClickEvent, rules: PointedPieceRule[]): Promise<boolean> {
@@ -207,7 +207,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         this.follower.attach();
         return this.loadUnit(() => this.units.around(href), async queue => {
             const index = await this.pointedIndex(event, queue, rules);
-            return index >= 0 ? index : this.startIndex(queue, this.navigator.currentLocator);
+            return index >= 0 ? index : this.startIndex(queue, this.resourceStart());
         });
     }
 
@@ -463,6 +463,11 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         for (const type of ["idle", "loading", "ready"] as const) on(type, () => {});
     }
 
+    // Without a locator, reading starts at the start of the resource shown, not at the page shown.
+    private resourceStart(): Locator {
+        return this.navigator.currentLocator.copyWithLocations({ progression: undefined });
+    }
+
     private async start(from: Locator, inViewport = false): Promise<void> {
         await this.loadUnit(
             () => this.units.around(from.href.split("#")[0]),
@@ -636,10 +641,13 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
             read += ReadAloudSpeechManager.unspaced(resolveUtteranceSourceText(queue[i]) ?? queue[i].plain ?? "");
         }
         if (bySelector !== -1) return bySelector;
-        const at = unspacedQuote ? read.indexOf(unspacedQuote) : -1;
+        let at = unspacedQuote ? read.indexOf(unspacedQuote) : -1;
+        // A locator with only a progression, such as a position, starts where `utteranceChanged` would report it.
+        const progression = from.locations?.progression;
+        if (at === -1 && progression !== undefined && starts.length) at = progression * read.length;
         if (at === -1) return Math.max(first, 0);
         // The last one starting by then, as one without text starts where the next one does.
-        return starts[starts.findLastIndex(start => start.at <= at)].index;
+        return starts[Math.max(starts.findLastIndex(start => start.at <= at), 0)].index;
     }
 
     // The first utterance starting in view, or else the one going on at its top, once `queue` is laid out.

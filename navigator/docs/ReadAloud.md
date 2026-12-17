@@ -119,7 +119,7 @@ The audio drives playback, through the audio reading order of the media overlays
 
 The text range being read is highlighted with `utteranceStyle`, and the text in it with `wordStyle`. Outside a text range, the text is highlighted with `utteranceStyle`. Nothing is highlighted while the audio is outside every clip. `utteranceChanged` receives the text range, or the text outside one, and `wordChanged` the text in a text range, with their text read from their resource when the media overlay only references their element. `next()` and `previous()` move by text range, or by text outside one.
 
-Playing starts from the text at the locator, else from the first text of its resource, else of the next resource with media overlays. `startInViewport`, `readFromPointer()`, moving away, `autoPause`, `pauseDuration`, `rate` and `volume` apply as they do for speech, except:
+Playing starts from the text at the locator, else at its progression in its resource, else from the first text of its resource, else of the next resource with media overlays. `startInViewport`, `readFromPointer()`, moving away, `autoPause`, `pauseDuration`, `rate` and `volume` apply as they do for speech, except:
 
 - `autoPause: "block"` has no effect, as media overlays don't mark blocks.
 - `readFromPointer()` reads from the text pressed, without `readFromPointerRules`.
@@ -144,7 +144,7 @@ Class names are supported by `EpubNavigator` and `WebPubNavigator`.
 
 ```ts
 await readAloud.play();        // From the navigator's current position, or resumes when paused
-await readAloud.play(locator); // From a given locator
+await readAloud.play(locator); // From a given locator: its text, else its progression in its resource, else the start of its resource
 readAloud.pause();
 readAloud.stop();
 await readAloud.next();        // Next utterance, or text range with media overlays

@@ -90,7 +90,10 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
             return;
         }
         this.follower.attach();
-        const start = from ?? (this.settings.startInViewport && this.layout() !== Layout.fixed ? await this.shownLocator() : this.navigator.currentLocator);
+        // Without a locator, reading starts at the start of the resource shown, not at the page shown.
+        const start = from ?? (this.settings.startInViewport && this.layout() !== Layout.fixed
+            ? await this.shownLocator()
+            : this.navigator.currentLocator.copyWithLocations({ progression: undefined }));
         await this.player.play(start);
     }
 
