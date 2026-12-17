@@ -58,11 +58,16 @@ With a `HeadlessNavigator`, which navigates a publication without displaying it,
 ```ts
 import { HeadlessNavigator, ReadAloudNavigator } from "@readium/navigator";
 
-const readAloud = new ReadAloudNavigator(new HeadlessNavigator(publication, initialPosition), listeners, { positions });
+const navigator = new HeadlessNavigator(publication, {
+  positionChanged: (locator) => {},
+  timelineItemChanged: (item) => {}
+}, initialPosition);
+await navigator.load();
+const readAloud = new ReadAloudNavigator(navigator, listeners, { positions });
 await readAloud.play();
 ```
 
-It reads as a scrolled navigator would, with no pages: `autoPause` at pages or spreads, `startInViewport` and `readFromPointer()` have no effect. Its position is the `initialPosition`, else the start of the publication, then each resource read, and `play()` starts from it as from any navigator's. `utteranceChanged` gives the text being read, to keep the position, and with the `positions` configuration, how far into the publication it is.
+It reads as a scrolled navigator would, with no pages: `autoPause` at pages or spreads, `startInViewport` and `readFromPointer()` have no effect. Its position is the `initialPosition`, else the start of the publication, then each resource read, and `play()` starts from it as from any navigator's. Like the other navigators, it reports its position and timeline item with `positionChanged` and `timelineItemChanged` once loaded, before anything is read, then each time it moves to a resource. `utteranceChanged` gives the text being read within it, to keep the position, and with the `positions` configuration, how far into the publication it is.
 
 ## Using another engine
 
@@ -148,6 +153,7 @@ Class names are supported by `EpubNavigator` and `WebPubNavigator`.
 ```ts
 await readAloud.play();        // From the navigator's current position, or resumes when paused
 await readAloud.play(locator); // From a given locator: its element, by CSS selector or HTML id (a table of contents link's), its text, else its progression in its resource, else the start of its resource
+await readAloud.go(locator);   // Moves there as play(locator) does, reading on only when playing
 readAloud.pause();
 readAloud.stop();
 await readAloud.next();        // Next utterance, or text range with media overlays
@@ -156,7 +162,7 @@ readAloud.state;               // "idle" | "loading" | "ready" | "playing" | "pa
 await readAloud.destroy();
 ```
 
-Speech starts from the utterance with the locator's CSS selector and text, else its CSS selector, else the utterance its text starts in, even when the text runs over several, and otherwise from the start of the locator's resource: a progression doesn't place it in the resource. Selectors are compared as written, so one written otherwise, such as the one `firstVisibleElementLocator()` returns, is found by the locator's text. Media overlays start as [they do](#media-overlays).
+Speech starts from the utterance with the locator's CSS selector and text, else its CSS selector, else the first utterance in or after the element it selects, else the utterance its text starts in, even when the text runs over several, else the utterance at its progression, and otherwise from the start of the locator's resource. An HTML id in its fragments, as in a table of contents link, is read as its CSS selector. Selectors are compared as written, so one written otherwise, such as the one `firstVisibleElementLocator()` returns, is found by the locator's text. Media overlays start as [they do](#media-overlays).
 
 Voices are listed with `getVoices()`, and set with the `voice` preference. `getLanguages()` lists the base languages voices can be had in, for instance to pick a `primaryLanguageOverride`: with the default engine, those of every voice of the browser, without loading the voices of languages other than the publication's. `getPublicationLanguages()` returns the publication's languages as voices are loaded for them, with `primaryLanguageOverride` in place of the primary one.
 

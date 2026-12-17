@@ -131,6 +131,10 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         this.follower.attach();
     }
 
+    go(to: Locator): Promise<boolean> {
+        return this.move(() => this.player.go(to));
+    }
+
     next(): Promise<boolean> {
         return this.move(() => this.player.next());
     }

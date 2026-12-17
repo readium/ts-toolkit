@@ -128,12 +128,7 @@ export class MediaOverlayNavigator {
     async play(from?: Locator): Promise<boolean> {
         this.autoPaused = false;
         this.endBreak();
-        if (from) {
-            // Moving to other text doesn't end the one read.
-            this.lastClip = undefined;
-            const position = await this.mediaOverlays.clipFor(from);
-            if (position === undefined || !await this.goTo(position, this.mediaOverlays.startOf(position))) return false;
-        }
+        if (from && !await this.go(from)) return false;
         this.stopped = false;
         this.audio.play();
         this.update();
@@ -156,6 +151,19 @@ export class MediaOverlayNavigator {
         this.audio.stop();
         this.setClip(undefined);
         this.notifyState();
+    }
+
+    /**
+     * Moves to `to`'s clip, playing on from there only when playing, as `next()` and `previous()` do.
+     * Resolves false when there is no clip to move to.
+     */
+    async go(to: Locator): Promise<boolean> {
+        const position = await this.mediaOverlays.clipFor(to);
+        if (position === undefined) return false;
+        // Moving to other text doesn't end the one read.
+        this.lastClip = undefined;
+        this.moving();
+        return this.goTo(position, this.mediaOverlays.startOf(position));
     }
 
     /** Moves to the next text range, or clip when it isn't in one, in the audio reading order. After an auto-pause, playback resumes. */

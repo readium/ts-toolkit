@@ -226,6 +226,14 @@ export class ReadAloudNavigator {
     }
 
     /**
+     * Moves reading to `to`, as `play(to)` does, but only reads on from there when playing: paused or not started, it stays paused there.
+     * Resolves false when there is nothing to read there.
+     */
+    async go(to: Locator): Promise<boolean> {
+        return this.manager.go(ReadAloudNavigator.withFragmentSelector(to));
+    }
+
+    /**
      * Starts reading from the utterance under a click or tap in a displayed resource, loading that resource when needed.
      * Some content is read from its start, following the `readFromPointerRules` configuration.
      * Resolves false when the `readFromPointer` preference is off, or the press isn't on content read aloud, or is on an interactive element, so the caller handles it.

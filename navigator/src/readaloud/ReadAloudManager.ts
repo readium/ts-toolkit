@@ -48,6 +48,7 @@ export interface ReadAloudManager {
     /** Whether reading stays paused once loaded. */
     readonly loadPaused: boolean;
     play(from?: Locator): Promise<void>;
+    go(to: Locator): Promise<boolean>;
     readFromPointer(event: FrameClickEvent, rules: PointedPieceRule[]): Promise<boolean>;
     pause(): void;
     stop(): void;

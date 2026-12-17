@@ -237,6 +237,18 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         this.clearHighlights();
     }
 
+    // Paused or not started, it loads there paused, as moving to the next utterance does.
+    async go(to: Locator): Promise<boolean> {
+        const plays = this.loading ? !this.loadPaused : this.state === "playing" || this.resumesOnMove();
+        this.awaitedHref = undefined;
+        this.follower.attach();
+        return this.loadUnit(
+            () => this.units.around(to.href.split("#")[0]),
+            queue => this.elementIndex(queue, to),
+            !plays
+        );
+    }
+
     async next(): Promise<boolean> {
         const resumes = this.resumesOnMove();
         this.follower.attach();

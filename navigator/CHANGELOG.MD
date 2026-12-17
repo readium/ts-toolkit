@@ -9,7 +9,8 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 ### Added
 
-- `HeadlessNavigator`, navigating a publication without displaying it: going to a locator only moves its position. With it, `ReadAloudNavigator` reads a publication aloud, with speech or its media overlays, without displaying anything
+- `HeadlessNavigator`, navigating a publication without displaying it: going to a locator only moves its position, reported with `positionChanged` and `timelineItemChanged` once loaded and on each move, as by the other navigators. With it, `ReadAloudNavigator` reads a publication aloud, with speech or its media overlays, without displaying anything
+- `go(locator)` on `ReadAloudNavigator` and `MediaOverlayNavigator`, moving to a locator as `play(locator)` does, but reading on only when playing: paused or not started, it stays paused there
 - `MediaOverlays.withText(locator)`, adding the text of the element a locator's CSS selector selects, read from its resource
 - The locators `utteranceChanged` receives have the `progression` in their resource where the utterance starts, and with the publication's positions in the new `positions` configuration, the `position` and `totalProgression` of the last position starting by then
 - `timelineItemChanged` read-aloud listener, receiving the timeline item of the text being read when it changes, whatever the navigator displays

@@ -62,6 +62,7 @@ const player = new MediaOverlayNavigator(mediaOverlays, {
 }, locator);                             // Optional: starts at the clip of its text
 
 await player.play();                     // Or play(locator)
+await player.go(locator);                // Moves there, playing on only when playing
 player.pause();
 await player.next();                     // Next text range, or clip outside one
 await player.previous();
@@ -69,7 +70,7 @@ player.stop();
 player.destroy();
 ```
 
-`play(locator)` starts at the clip `clipFor(locator)` resolves, with the audio before it when it's the clip starting earliest in its audio file. It resolves `false` when there's none.
+`play(locator)` starts at the clip `clipFor(locator)` resolves, with the audio before it when it's the clip starting earliest in its audio file, and `go(locator)` moves there the same way, keeping the audio paused when it is. They resolve `false` when there's none.
 
 The constructor can't wait for a resource to be read, so its `locator` starts at the clip of its text, else at the first clip of its resource or of the next one with one. To start from any other element, pass `locatorOf()` the clip `clipFor` resolves.
 
