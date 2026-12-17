@@ -240,6 +240,8 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     // Paused or not started, it loads there paused, as moving to the next utterance does.
     async go(to: Locator): Promise<boolean> {
         const plays = this.loading ? !this.loadPaused : this.state === "playing" || this.resumesOnMove();
+        // Left paused, it stays so on the next move, as after pausing.
+        if (!plays) this.pausedByUser = true;
         this.awaitedHref = undefined;
         this.follower.attach();
         return this.loadUnit(
@@ -656,10 +658,14 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
             read += ReadAloudSpeechManager.unspaced(resolveUtteranceSourceText(queue[i]) ?? queue[i].plain ?? "");
         }
         if (bySelector !== -1) return bySelector;
-        let at = unspacedQuote ? read.indexOf(unspacedQuote) : -1;
-        // A locator with only a progression, such as a position, starts where `utteranceChanged` would report it.
+        const at = unspacedQuote ? read.indexOf(unspacedQuote) : -1;
+        // A locator with only a progression, such as a position, starts at the first utterance from there,
+        // so it reads in what it locates. `utteranceChanged` reports an utterance's start, which finds it again.
         const progression = from.locations?.progression;
-        if (at === -1 && progression !== undefined && starts.length) at = progression * read.length;
+        if (at === -1 && progression !== undefined && starts.length) {
+            const reached = Math.round(progression * read.length);
+            return (starts.find(start => start.at >= reached) ?? starts[starts.length - 1]).index;
+        }
         if (at === -1) return Math.max(first, 0);
         // The last one starting by then, as one without text starts where the next one does.
         return starts[Math.max(starts.findLastIndex(start => start.at <= at), 0)].index;

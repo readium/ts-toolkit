@@ -110,7 +110,7 @@ export class MediaOverlays {
      * The clip of `locator`'s text: the first whose text, else text range, has its CSS selector.
      * Else, when that selector selects another element of its resource, e.g. the first visible one, the first clip
      * in that element, containing it or following it, reading the resource to find it, else the first clip of the next resource with one.
-     * Else, with a progression, the clip reached by then in its resource, counting clips.
+     * Else, with a progression, the first clip from there in its resource, counting clips.
      * Else the first clip of its resource, or of the next one with one.
      * For a locator in one of the audio files, the clip heard at its time: the last starting by then, else the first in that file.
      */
@@ -136,11 +136,11 @@ export class MediaOverlays {
                 return next ? this.clipFrom(next.href) : undefined;
             }
         }
-        // A locator with only a progression, such as a position, starts at the clip reached by then, by the clips before it.
+        // A locator with only a progression, such as a position, starts at the first clip from there, by the clips before it.
         const progression = locator.locations?.progression;
         const indexes = this.clips.flatMap((clip, index) => clip.href === href ? [index] : []);
         if (progression !== undefined && indexes.length) {
-            return indexes[Math.min(Math.max(Math.floor(progression * indexes.length + 1e-9), 0), indexes.length - 1)];
+            return indexes[Math.min(Math.max(Math.ceil(progression * indexes.length - 1e-9), 0), indexes.length - 1)];
         }
         return this.clipFrom(href);
     }
