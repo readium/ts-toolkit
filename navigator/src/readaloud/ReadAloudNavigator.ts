@@ -179,6 +179,7 @@ export class ReadAloudNavigator {
         this._settings = this.resolveSettings();
         this.mediaSession.enable(this._settings.enableMediaSession);
         this.listen();
+        this.startInMediaOverlays();
     }
 
     // Created once reading starts, so only reading with speech creates a speech engine.
@@ -335,6 +336,7 @@ export class ReadAloudNavigator {
         this.activeManager?.notifyState();
         this.applyHighlights();
         if (switched && playing) await this.manager.play(from);
+        else if (switched) this.startInMediaOverlays();
     }
 
     async destroy(): Promise<void> {
@@ -345,6 +347,17 @@ export class ReadAloudNavigator {
         this.mediaSession.enable(false);
         this.holdWakeLock(false);
         await destroyed;
+    }
+
+    // Media overlays read their audio reading order: without a reader, a position in a resource without clips moves to the first clip from there.
+    private startInMediaOverlays() {
+        if (!(this.navigator instanceof HeadlessNavigator) || !this.readsMediaOverlays()) return;
+        const mediaOverlays = this.configuration.mediaOverlays!;
+        const href = this.navigator.currentLocator.href.split("#")[0];
+        if (mediaOverlays.clips.some(clip => clip.href === href)) return;
+        const index = mediaOverlays.clipFrom(href);
+        const locator = index === undefined ? undefined : mediaOverlays.locatorOf(mediaOverlays.clips[index]);
+        if (locator) this.navigator.go(this.positioned(locator), false, () => {});
     }
 
     private listen() {

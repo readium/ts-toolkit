@@ -9,7 +9,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 ### Added
 
-- `HeadlessNavigator`, navigating a publication without displaying it: going to a locator only moves its position, reported with `positionChanged` and `timelineItemChanged` once loaded and on each move, as by the other navigators. With it, `ReadAloudNavigator` reads a publication aloud, with speech or its media overlays, without displaying anything
+- `HeadlessNavigator`, navigating a publication without displaying it: going to a locator only moves its position, reported with `positionChanged` and `timelineItemChanged` once loaded and on each move, as by the other navigators. With it, `ReadAloudNavigator` reads a publication aloud, with speech or its media overlays, without displaying anything, moving it to the first clip from a resource without clips when reading media overlays
 - `go(locator)` on `ReadAloudNavigator` and `MediaOverlayNavigator`, moving to a locator as `play(locator)` does, but reading on only when playing: paused or not started, it stays paused there
 - `MediaOverlays.withText(locator)`, adding the text of the element a locator's CSS selector selects, read from its resource
 - The locators `utteranceChanged` receives have the `progression` in their resource where the utterance starts, and with the publication's positions in the new `positions` configuration, the `position` and `totalProgression` of the last position starting by then
@@ -20,6 +20,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 
 - Read aloud with media overlays referencing their text by element gives that text to `utteranceChanged` and `wordChanged`, and switching to speech goes on from the same text instead of the start of its resource
 - Read aloud started from a locator with only a progression, such as a position, starts at the first utterance or clip from there in its resource instead of at its start, with speech and media overlays, as does `MediaOverlays.clipFor`
+- Media overlays started or moved to a clip of the first audio file before it has loaded start at that clip instead of the start of the file
 - Reattaching read aloud with media overlays goes back to the text being read when the reader moved to another resource, as with speech, instead of staying there
 - Read aloud started from a locator with an HTML id, such as a table of contents link's, starts from its element instead of the start of its resource, with speech and media overlays, as from a CSS selector: speech starts at the first utterance in or after it when none has its selector
 - Speech starting from a locator's text finds it when it runs over several utterances, such as a paragraph starting with a short sentence, instead of starting from the start of its resource

@@ -220,7 +220,8 @@ export class MediaOverlayNavigator {
     private async goTo(index: number, time: number): Promise<boolean> {
         this.stopped = false;
         this.index = index;
-        if (this.mediaOverlays.clips[index].audio === this.audioHref()) {
+        // Seeking before the first track has loaded is lost, while going replaces that load.
+        if (this.media && this.mediaOverlays.clips[index].audio === this.audioHref()) {
             this.audio.seek(time);
             return true;
         }
