@@ -28,6 +28,7 @@ import { SpeechProgress } from "./SpeechProgress.ts";
 import { ReadingHighlights } from "./ReadingHighlights.ts";
 import { LAYOUT_TOLERANCE, ReadingFollower, ReadingPoint } from "./ReadingFollower.ts";
 import { ReadingTurns } from "./ReadingTurns.ts";
+import { ResourceDocuments } from "../helpers/ResourceDocuments.ts";
 import {
     IReadAloudPreferences,
     ReadAloudAutoPause,
@@ -59,6 +60,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     private readonly ownsEngine: boolean;
     private readonly pool: GuidedNavigationPool;
     private readonly units: ReadingUnits;
+    private readonly documents: ResourceDocuments;
     private readonly unsubscribers: (() => void)[] = [];
     private utteranceLocators: Locator[] = [];
     private wordLocator?: Locator;
@@ -110,6 +112,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         this.turns = host.turns;
         this.pool = new GuidedNavigationPool(navigator.publication, configuration.provider ?? new PublicationGuidedNavigationProvider(navigator.publication));
         this.units = new ReadingUnits(navigator, host.layout());
+        this.documents = ResourceDocuments.of(navigator.publication);
         const contentLanguages = ReadAloudSpeechManager.contentLanguagesOf(navigator.publication);
         this.ownsEngine = !configuration.engine;
         if (configuration.engine) {
@@ -471,7 +474,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     private async start(from: Locator, inViewport = false): Promise<void> {
         await this.loadUnit(
             () => this.units.around(from.href.split("#")[0]),
-            queue => inViewport ? this.viewportIndex(queue, from) : this.startIndex(queue, from)
+            queue => inViewport ? this.viewportIndex(queue, from) : this.elementIndex(queue, from)
         );
     }
 
@@ -648,6 +651,22 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         if (at === -1) return Math.max(first, 0);
         // The last one starting by then, as one without text starts where the next one does.
         return starts[Math.max(starts.findLastIndex(start => start.at <= at), 0)].index;
+    }
+
+    // A CSS selector no utterance has, such as a section's, starts at the first utterance in or after its element.
+    private async elementIndex(queue: ReadiumSpeechUtterance[], from: Locator): Promise<number> {
+        const href = from.href.split("#")[0];
+        const selector = from.locations ? getCssSelector(from.locations) : undefined;
+        const pieces = queue.map(utterance => this.piecesOf(utterance).filter(piece => piece.href?.split("#")[0] === href));
+        if (!selector || pieces.some(inResource => inResource.some(piece => piece.cssSelector === selector))) return this.startIndex(queue, from);
+        const document = await this.documents.documentOf(href);
+        const element = document && ResourceDocuments.select(document, selector);
+        if (!document || !element) return this.startIndex(queue, from);
+        const index = pieces.findIndex(inResource => inResource.some(piece => {
+            const text = ResourceDocuments.select(document, piece.cssSelector);
+            return !!text && ResourceDocuments.reaches(element, text);
+        }));
+        return index >= 0 ? index : this.startIndex(queue, from);
     }
 
     // The first utterance starting in view, or else the one going on at its top, once `queue` is laid out.

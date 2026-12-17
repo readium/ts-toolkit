@@ -20,6 +20,7 @@ and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor 
 - Read aloud with media overlays referencing their text by element gives that text to `utteranceChanged` and `wordChanged`, and switching to speech goes on from the same text instead of the start of its resource
 - Read aloud started from a locator with only a progression, such as a position, starts there in its resource instead of at its start, with speech and media overlays, as does `MediaOverlays.clipFor`
 - Reattaching read aloud with media overlays goes back to the text being read when the reader moved to another resource, as with speech, instead of staying there
+- Read aloud started from a locator with an HTML id, such as a table of contents link's, starts from its element instead of the start of its resource, with speech and media overlays, as from a CSS selector: speech starts at the first utterance in or after it when none has its selector
 - Speech starting from a locator's text finds it when it runs over several utterances, such as a paragraph starting with a short sentence, instead of starting from the start of its resource
 
 ## [2.20.0-beta.1] – 2026-12-16

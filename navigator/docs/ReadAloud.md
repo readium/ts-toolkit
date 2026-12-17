@@ -35,7 +35,7 @@ An utterance can run across several resources, for instance a sentence continuin
 
 Its locators have the `progression` in their resource where the utterance starts: by the text before it with speech, by the clips before it with media overlays. Given the publication's positions in the `positions` configuration, they also have the `position` and `totalProgression` of the last position starting by then, as the locators of `EpubNavigator` do.
 
-`timelineItemChanged` receives the timeline item of the text being read when it changes, as the navigators' own `timelineItemChanged` does for what they display. While the reader is away from the text being read, the two differ: use it for what follows reading, such as going to the previous or next chapter of the text being read.
+`timelineItemChanged` receives the timeline item of the text being read when it changes, as the navigators' own `timelineItemChanged` does for what they display. While the reader is away from the text being read, the two differ: use it for what follows reading, such as going to the previous or next chapter of the text being read. In a resource several timeline items point into, such as table of contents entries with HTML ids, it is the last one starting by the text being read.
 
 What is read at once, and what is highlighted, depends on the navigator:
 
@@ -147,7 +147,7 @@ Class names are supported by `EpubNavigator` and `WebPubNavigator`.
 
 ```ts
 await readAloud.play();        // From the navigator's current position, or resumes when paused
-await readAloud.play(locator); // From a given locator: its text, else its progression in its resource, else the start of its resource
+await readAloud.play(locator); // From a given locator: its element, by CSS selector or HTML id (a table of contents link's), its text, else its progression in its resource, else the start of its resource
 readAloud.pause();
 readAloud.stop();
 await readAloud.next();        // Next utterance, or text range with media overlays

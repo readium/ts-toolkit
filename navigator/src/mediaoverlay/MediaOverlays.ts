@@ -2,6 +2,7 @@ import { type Fetcher, GuidedNavigationDocument, GuidedNavigationObject, Link, L
 import { decodeTextref } from "@readium/guided-navigation";
 import { createLocator } from "@readium/speech";
 import { clipWithText } from "./clipWithText.ts";
+import { ResourceDocuments } from "../helpers/ResourceDocuments.ts";
 
 const TEXT_RANGE_ROLES = ["textRangeSmall", "textRangeLarge"];
 
@@ -26,7 +27,7 @@ export interface MediaOverlayClip {
  * in the order the reading order first reaches it, each in the order of its media overlay.
  */
 export class MediaOverlays {
-    private document?: { href: string; document: Promise<Document | undefined> };
+    private readonly documents: ResourceDocuments;
 
     private constructor(
         private readonly publication: Publication,
@@ -34,7 +35,9 @@ export class MediaOverlays {
         readonly clips: readonly MediaOverlayClip[],
         /** The audio files, in the order the audio reading order first reaches them. */
         readonly audioFiles: readonly Link[]
-    ) {}
+    ) {
+        this.documents = ResourceDocuments.of(publication);
+    }
 
     /**
      * Fetches the Guided Navigation documents of the reading order, at most `concurrency` at once.
@@ -118,15 +121,15 @@ export class MediaOverlays {
         if (selector) {
             const index = clipWithText(this.clips, href, selector);
             if (index !== undefined) return index;
-            const document = await this.documentOf(href);
-            const element = document && MediaOverlays.select(document, selector);
+            const document = await this.documents.documentOf(href);
+            const element = document && ResourceDocuments.select(document, selector);
             if (document && element) {
                 for (let index = 0; index < this.clips.length; index++) {
                     const clip = this.clips[index];
                     if (clip.href !== href) continue;
-                    const text = MediaOverlays.select(document, decodeTextref(clip)?.cssSelector ?? decodeTextref({ textref: clip.range })?.cssSelector);
+                    const text = ResourceDocuments.select(document, decodeTextref(clip)?.cssSelector ?? decodeTextref({ textref: clip.range })?.cssSelector);
                     if (!text) continue;
-                    if (text === element || text.contains(element) || element.compareDocumentPosition(text) & (Node.DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_CONTAINED_BY)) return index;
+                    if (ResourceDocuments.reaches(element, text)) return index;
                 }
                 const items = this.publication.readingOrder.items;
                 const next = items[this.publication.readingOrder.findIndexWithHref(href) + 1];
@@ -164,41 +167,12 @@ export class MediaOverlays {
         if (locator.text?.highlight) return locator;
         const selector = locator.locations ? getCssSelector(locator.locations) : undefined;
         if (!selector) return locator;
-        const document = await this.documentOf(locator.href.split("#")[0]);
-        const text = document && MediaOverlays.select(document, selector)?.textContent?.replace(/\s+/g, " ").trim();
+        const document = await this.documents.documentOf(locator.href.split("#")[0]);
+        const text = document && ResourceDocuments.select(document, selector)?.textContent?.replace(/\s+/g, " ").trim();
         if (!text) return locator;
         return new Locator({ href: locator.href, type: locator.type, title: locator.title, locations: locator.locations, text: new LocatorText({ highlight: text }) });
     }
 
-    // The last resource read is kept, as positions are often looked up again in the same one.
-    private documentOf(href: string): Promise<Document | undefined> {
-        if (this.document?.href !== href) this.document = { href, document: this.read(href) };
-        return this.document.document;
-    }
-
-    private async read(href: string): Promise<Document | undefined> {
-        const link = this.publication.readingOrder.findWithHref(href);
-        if (!link) return undefined;
-        const resource = this.publication.get(link);
-        try {
-            const document = await resource.readAsXML();
-            return document && document.getElementsByTagNameNS("*", "parsererror").length === 0 ? document : undefined;
-        } catch {
-            return undefined;
-        } finally {
-            resource.close();
-        }
-    }
-
-    // Selectors generated in a displayed resource can start with `:root > `, which a parsed document doesn't match.
-    private static select(document: Document, selector: string | undefined): Element | undefined {
-        if (!selector) return undefined;
-        try {
-            return document.querySelector(selector.replace(/^:root > /, "")) ?? undefined;
-        } catch {
-            return undefined;
-        }
-    }
 
     /** Where playing the clip at `index` starts: 0 for the first clip of the audio reading order starting earliest in its audio file, as the audio before it is played. */
     startOf(index: number): number {

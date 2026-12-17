@@ -1,4 +1,5 @@
-import { Layout, Locator, MediaOverlay, Profile, TimelineItem } from "@readium/shared";
+import { Layout, Locator, MediaOverlay, Profile, TimelineItem, getCssSelector, getHtmlId } from "@readium/shared";
+import { decodeFragmentComponent } from "@readium/helpers";
 import { FrameClickEvent, PointedPieceRule } from "@readium/navigator-html-injectables";
 import {
     ContextualizationOverrides,
@@ -17,6 +18,7 @@ import { ReadingHighlights } from "./ReadingHighlights.ts";
 import { ReadingFollower } from "./ReadingFollower.ts";
 import { ReadingTurns } from "./ReadingTurns.ts";
 import { NavigatorMediaSession } from "../helpers/NavigatorMediaSession.ts";
+import { ResourceDocuments } from "../helpers/ResourceDocuments.ts";
 import { ReadAloudManagerHost, ReadAloudManager, ReadAloudTarget } from "./ReadAloudManager.ts";
 import { HeadlessNavigator } from "./HeadlessNavigator.ts";
 import { ReadAloudSpeechManager } from "./ReadAloudSpeechManager.ts";
@@ -108,6 +110,8 @@ export class ReadAloudNavigator {
     private readonly turns: ReadingTurns;
     private readonly mediaSession: NavigatorMediaSession;
     private timelineItem?: TimelineItem;
+    private timelineToken = 0;
+    private readonly documents: ResourceDocuments;
     private readonly unsubscribers: (() => void)[] = [];
     private readonly _defaults: ReadAloudDefaults;
     private _preferences: ReadAloudPreferences;
@@ -144,6 +148,7 @@ export class ReadAloudNavigator {
             autoPause: () => this._settings.autoPause,
             layout: () => this.layout(),
         });
+        this.documents = ResourceDocuments.of(navigator.publication);
         this.mediaSession = new NavigatorMediaSession(navigator.publication, {
             play: () => void this.play(),
             pause: () => this.pause(),
@@ -158,7 +163,7 @@ export class ReadAloudNavigator {
             listeners: {
                 ...listeners,
                 utteranceChanged: utterance => {
-                    this.timelineChanged(utterance.locators[0]);
+                    void this.timelineChanged(utterance.locators[0]);
                     listeners.utteranceChanged?.({ ...utterance, locators: utterance.locators.map(locator => this.positioned(locator)) });
                 },
             },
@@ -217,7 +222,7 @@ export class ReadAloudNavigator {
      * Without `from`, an idle reader starts from the navigator's current position.
      */
     async play(from?: Locator): Promise<void> {
-        return this.manager.play(from);
+        return this.manager.play(from && ReadAloudNavigator.withFragmentSelector(from));
     }
 
     /**
@@ -428,13 +433,46 @@ export class ReadAloudNavigator {
         });
     }
 
-    private timelineChanged(locator: Locator | undefined) {
+    // A link's locator, e.g. a table of contents entry's, gives its element by the id in its fragments.
+    private static withFragmentSelector(from: Locator): Locator {
+        const id = getHtmlId(from.locations);
+        if (!id || getCssSelector(from.locations)) return from;
+        const otherLocations = new Map(from.locations.otherLocations ?? []);
+        otherLocations.set("cssSelector", `#${ CSS.escape(id) }`);
+        return from.copyWithLocations({ otherLocations });
+    }
+
+    private async timelineChanged(locator: Locator | undefined) {
         if (!locator) return;
-        const item = this.navigator.publication.timeline.locate(locator);
+        const token = ++this.timelineToken;
+        const inFragment = await this.inFragment(locator);
+        if (token !== this.timelineToken) return;
+        const item = this.navigator.publication.timeline.locate(inFragment);
         if (item === this.timelineItem) return;
         this.timelineItem = item;
         this.mediaSession.update();
         this.listeners.timelineItemChanged?.(item);
+    }
+
+    // Text read is in the last timeline fragment of its resource starting by then, as on screen.
+    private async inFragment(locator: Locator): Promise<Locator> {
+        const href = locator.href.split("#")[0];
+        const selector = getCssSelector(locator.locations);
+        const ids = this.navigator.publication.timeline.segmentsForHref(href)
+            .flatMap(item => item.references)
+            .map(ref => { const h = ref.indexOf("#"); return h >= 0 ? decodeFragmentComponent(ref.slice(h + 1)) : ""; })
+            .filter(Boolean);
+        if (!selector || ids.length === 0) return locator;
+        const document = await this.documents.documentOf(href);
+        const element = document && ResourceDocuments.select(document, selector);
+        if (!document || !element) return locator;
+        let last: { id: string; start: Element } | undefined;
+        for (const id of ids) {
+            const start = ResourceDocuments.select(document, `#${ CSS.escape(id) }`);
+            if (!start || !ResourceDocuments.reaches(start, element)) continue;
+            if (!last || last.start.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING) last = { id, start };
+        }
+        return last ? locator.copyWithLocations({ fragments: [encodeURIComponent(last.id)] }) : locator;
     }
 
     private stateChanged() {
