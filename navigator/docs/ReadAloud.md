@@ -60,14 +60,15 @@ import { HeadlessNavigator, ReadAloudNavigator } from "@readium/navigator";
 
 const navigator = new HeadlessNavigator(publication, {
   positionChanged: (locator) => {},
-  timelineItemChanged: (item) => {}
-}, initialPosition);
+  timelineItemChanged: (item) => {},
+  peripheral: (data) => {}
+}, initialPosition, { keyboardPeripherals });
 await navigator.load();
 const readAloud = new ReadAloudNavigator(navigator, listeners, { positions });
 await readAloud.play();
 ```
 
-It reads as a scrolled navigator would, with no pages: `autoPause` at pages or spreads, `startInViewport` and `readFromPointer()` have no effect. Its position is the `initialPosition`, else the start of the publication, then each resource read, and `play()` starts from it as from any navigator's. Reading media overlays, which read their audio reading order, a position in a resource without clips, such as a cover, moves to the first clip from there, so it shows what plays. Like the other navigators, it reports its position and timeline item with `positionChanged` and `timelineItemChanged` once loaded, before anything is read, then each time it moves to a resource. `utteranceChanged` gives the text being read within it, to keep the position, and with the `positions` configuration, how far into the publication it is.
+It reads as a scrolled navigator would, with no pages: `autoPause` at pages or spreads, `startInViewport` and `readFromPointer()` have no effect. Its position is the `initialPosition`, else the start of the publication, then each resource read, and `play()` starts from it as from any navigator's. Reading media overlays, which read their audio reading order, a position in a resource without clips, such as a cover, moves to the first clip from there, so it shows what plays. Like the other navigators, it reports its position and timeline item with `positionChanged` and `timelineItemChanged` once loaded, before anything is read, then each time it moves to a resource. As the `AudioNavigator`, it reports the `keyboardPeripherals` of its configuration with `peripheral`, as there is no publication on screen to handle keys. `utteranceChanged` gives the text being read within it, to keep the position, and with the `positions` configuration, how far into the publication it is.
 
 ## Using another engine
 

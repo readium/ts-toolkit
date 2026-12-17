@@ -1,14 +1,21 @@
 import { Link, Locator, Publication, Timeline, TimelineItem } from "@readium/shared";
-import { Navigator } from "../Navigator.ts";
+import { IKeyboardPeripheralsConfig, KeyboardPeripheralEventData, Navigator } from "../Navigator.ts";
+import { KeyboardPeripherals, NAVIGATOR_KEYBOARD_PERIPHERAL_EVENT } from "../peripherals/KeyboardPeripherals.ts";
 
 export interface HeadlessNavigatorListeners {
     positionChanged: (locator: Locator) => void;
     timelineItemChanged: (item: TimelineItem | undefined) => void;
+    peripheral: (data: KeyboardPeripheralEventData) => void;
+}
+
+export interface HeadlessNavigatorConfiguration {
+    keyboardPeripherals?: IKeyboardPeripheralsConfig;
 }
 
 const defaultListeners = (listeners: Partial<HeadlessNavigatorListeners>): HeadlessNavigatorListeners => ({
     positionChanged: listeners.positionChanged ?? (() => {}),
     timelineItemChanged: listeners.timelineItemChanged ?? (() => {}),
+    peripheral: listeners.peripheral ?? (() => {}),
 });
 
 /**
@@ -19,11 +26,22 @@ export class HeadlessNavigator extends Navigator {
     private readonly listeners: HeadlessNavigatorListeners;
     private locator: Locator;
     private timelineItem?: TimelineItem;
+    private readonly keyboardPeripheralsManager: KeyboardPeripherals | null = null;
+    private readonly keyboardPeripheralListener: ((event: Event) => void) | null = null;
 
-    constructor(private readonly pub: Publication, listeners: HeadlessNavigatorListeners, initialPosition?: Locator) {
+    constructor(private readonly pub: Publication, listeners: Partial<HeadlessNavigatorListeners>, initialPosition?: Locator, configuration: HeadlessNavigatorConfiguration = {}) {
         super();
         this.listeners = defaultListeners(listeners);
         this.locator = initialPosition ?? pub.readingOrder.items[0].locator;
+        // As the audio navigator, with no publication on screen to listen to keys.
+        const keyboardPeripherals = this.mergeKeyboardPeripherals({}, configuration.keyboardPeripherals);
+        if (keyboardPeripherals.length > 0) {
+            this.keyboardPeripheralsManager = new KeyboardPeripherals({ keyboardPeripherals });
+            this.keyboardPeripheralListener = (event: Event) => {
+                this.listeners.peripheral((event as CustomEvent).detail);
+            };
+            window.addEventListener(NAVIGATOR_KEYBOARD_PERIPHERAL_EVENT, this.keyboardPeripheralListener);
+        }
     }
 
     /** Reports the initial position, as the other navigators do once loaded. */
@@ -62,7 +80,12 @@ export class HeadlessNavigator extends Navigator {
         cb(false);
     }
 
-    destroy(): void {}
+    destroy(): void {
+        if (this.keyboardPeripheralListener) {
+            window.removeEventListener(NAVIGATOR_KEYBOARD_PERIPHERAL_EVENT, this.keyboardPeripheralListener);
+        }
+        this.keyboardPeripheralsManager?.destroy();
+    }
 
     private notify() {
         this.listeners.positionChanged(this.locator);
