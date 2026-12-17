@@ -49,6 +49,8 @@ export interface ReadAloudListeners {
     waiting?: (isWaiting: boolean) => void;
     /** The utterance spoken, or with media overlays the text range read, or the text outside one. */
     utteranceChanged?: (utterance: ReadAloudUtterance) => void;
+    /** The timeline item of the text being read changed, whatever the navigator displays. */
+    timelineItemChanged?: (item: TimelineItem | undefined) => void;
     /** The reader moved away from the spoken text, or came back to it. */
     detachedChanged?: (detached: boolean) => void;
     /** The word spoken, or with media overlays the text read in a text range. */
@@ -426,13 +428,13 @@ export class ReadAloudNavigator {
         });
     }
 
-    // The media controls show the table of contents entry of the text being read.
     private timelineChanged(locator: Locator | undefined) {
         if (!locator) return;
         const item = this.navigator.publication.timeline.locate(locator);
         if (item === this.timelineItem) return;
         this.timelineItem = item;
         this.mediaSession.update();
+        this.listeners.timelineItemChanged?.(item);
     }
 
     private stateChanged() {
