@@ -64,12 +64,17 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
             stateChanged: () => this.notifyState(),
             textChanged: (text, range) => this.textChanged(text, range),
             stalled: stalled => this.listeners.waiting?.(stalled),
+            remotePlaybackStateChanged: state => this.listeners.remotePlaybackStateChanged?.(state),
             error: error => this.listeners.error?.(error),
         }, undefined, {
             // Read aloud's own media session controls reading, not the audio files.
             audio: { preferences: { enableMediaSession: false }, defaults: {} },
         });
         this.applySettings();
+    }
+
+    get remotePlayback(): RemotePlayback | undefined {
+        return this.player.audio.remotePlayback;
     }
 
     get state(): ReadAloudState {

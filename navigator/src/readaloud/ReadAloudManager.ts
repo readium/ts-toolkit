@@ -47,6 +47,8 @@ export interface ReadAloudManager {
     readonly loading: boolean;
     /** Whether reading stays paused once loaded. */
     readonly loadPaused: boolean;
+    /** The RemotePlayback object of the media element reading, if any. */
+    readonly remotePlayback?: RemotePlayback;
     play(from?: Locator): Promise<void>;
     go(to: Locator): Promise<boolean>;
     readFromPointer(event: FrameClickEvent, rules: PointedPieceRule[]): Promise<boolean>;

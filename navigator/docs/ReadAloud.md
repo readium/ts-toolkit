@@ -20,6 +20,7 @@ const readAloud = new ReadAloudNavigator(navigator, {
   wordChanged: (locator, word) => {},
   voicesChanged: () => {},
   languageFallback: (language) => {},
+  remotePlaybackStateChanged: (state) => {},
   error: (error) => {}
 }, {
   preferences: { rate: 1.2 },
@@ -136,6 +137,8 @@ Playing starts from the text at the locator, else at its progression in its reso
 - Speech's own preferences (`voice`, `pitch`, `format`, `interruptions`, `verbosity`, `skip`, `contextualize`, `language`, `segmentation`, `reconstruct`) and `primaryLanguageOverride` have no effect.
 
 Turning `mediaOverlay` on or off while playing goes on from the same text with the other.
+
+Their audio can be cast as an `AudioNavigator`'s (see [Remote Playback](./audio/RemotePlayback.md)): `remotePlayback` is the RemotePlayback object of its media element while media overlays are read, and `remotePlaybackStateChanged` reports its connection. With speech, which has no media element, `remotePlayback` is undefined.
 
 With the `classNames` preference, the publication's `activeClass` goes on the text being read, in place of the highlights, and its `playbackActiveClass` on the text's document while playing. When the publication has no `activeClass`, give both in the `mediaOverlayClassNames` configuration:
 

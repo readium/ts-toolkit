@@ -61,6 +61,8 @@ export interface ReadAloudListeners {
     voicesChanged?: () => void;
     /** No voice was found for `language` (BCP 47), so its content is spoken with another; called once per language. */
     languageFallback?: (language: string) => void;
+    /** With media overlays, the remote playback of their audio is connecting, connected or disconnected, as with `AudioNavigator`. */
+    remotePlaybackStateChanged?: (state: RemotePlaybackState) => void;
     error?: (error: unknown) => void;
 }
 
@@ -202,6 +204,14 @@ export class ReadAloudNavigator {
     // Without media overlays in the configuration, speech reads.
     private readsMediaOverlays(): boolean {
         return !!this.configuration.mediaOverlays && (this._preferences.mediaOverlay ?? this._defaults.mediaOverlay);
+    }
+
+    /**
+     * With media overlays, the RemotePlayback object of their audio's media element, as `AudioNavigator.remotePlayback`.
+     * Stable while media overlays are read; undefined with speech, which has no media element.
+     */
+    get remotePlayback(): RemotePlayback | undefined {
+        return this.readsMediaOverlays() ? this.manager.remotePlayback : undefined;
     }
 
     /** Whether the reader can move away while reading aloud. Otherwise the app keeps its own navigation from moving while playing. */
