@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [2.20.0-beta.4] – 2026-12-18
+
+### Changed
+
+- With `HeadlessNavigator`, `ReadAloudNavigator` keeps the screen awake only while speech reads, as browsers stop speech synthesis once the screen sleeps. Media overlays let it turn off
+
 ## [2.20.0-beta.3] – 2026-12-18
 
 ### Added

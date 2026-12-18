@@ -226,7 +226,7 @@ const readAloud = new ReadAloudNavigator(navigator, listeners, { defaults: { det
 
 ### Keeping the screen awake
 
-While playing, `ReadAloudNavigator` requests a screen wake lock, where the browser grants one, and releases it when paused or stopped. If your app manages the screen itself, disable it with `keepAwake: false`.
+While playing, `ReadAloudNavigator` requests a screen wake lock, where the browser grants one, and releases it when paused or stopped. With `HeadlessNavigator`, there is no page to keep on screen, so it only requests one while speech reads, as browsers stop speech synthesis once the screen sleeps. If your app manages the screen itself, disable it with `keepAwake: false`.
 
 ```ts
 const readAloud = new ReadAloudNavigator(navigator, listeners, { keepAwake: false });

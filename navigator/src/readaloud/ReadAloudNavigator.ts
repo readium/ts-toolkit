@@ -72,7 +72,7 @@ export interface ReadAloudConfiguration {
     provider?: GuidedNavigationProvider;
     preferences?: IReadAloudPreferences;
     defaults?: IReadAloudDefaults;
-    /** Whether the screen is kept awake while playing, where the browser grants a screen wake lock. Defaults to true. */
+    /** Whether the screen is kept awake while playing, where the browser grants a screen wake lock. With `HeadlessNavigator`, only while speech reads. Defaults to true. */
     keepAwake?: boolean;
     /**
      * From the pressed element outwards, the first rule matching an element decides; `exact` stops there.
@@ -426,7 +426,9 @@ export class ReadAloudNavigator {
     }
 
     // Unsupported or denied (e.g. insecure context, battery saver) leaves the screen as it is.
-    private holdWakeLock(held: boolean) {
+    // Without a page on screen, only speech needs it: browsers stop speech synthesis once the screen sleeps.
+    private holdWakeLock(playing: boolean) {
+        const held = playing && !(this.navigator instanceof HeadlessNavigator && this.readsMediaOverlays());
         if (!this.keepAwake || held === this.wakeLockWanted) return;
         this.wakeLockWanted = held;
         if (held) this.requestWakeLock();
