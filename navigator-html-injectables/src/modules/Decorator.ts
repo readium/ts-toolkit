@@ -832,7 +832,9 @@ class DecorationGroup {
                 rules.push(item.highlightCSS);
             }
         }
-        stylesheet.innerHTML = rules.join("\n");
+        const css = rules.join("\n");
+        // Rewriting it, even with the same text, invalidates the style of the whole document.
+        if (stylesheet.textContent !== css) stylesheet.textContent = css;
     }
 
     /**

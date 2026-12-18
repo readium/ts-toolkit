@@ -24,6 +24,7 @@ pnpm test:serve
 - `scroll.spec.ts` checks outline and mask with the document scrolled halfway.
 - `activation.spec.ts` clicks a decoration and its heading, unscrolled and scrolled halfway, and checks that only the decoration is activated. It also hovers and clicks each column's part of the chapter's decoration, and checks that every event reports the box of that part.
 - `zoom.spec.ts` runs the type grids at zoom 2, in Chromium only, as zoom is only compensated for in Blink.
+- `stylesheet.spec.ts` checks that the stylesheet of decorations drawn with the CSS Highlight API has one rule per highlight and is written only when its rules change, not once per decoration.
 
 ```sh
 pnpm exec playwright install chromium firefox webkit
