@@ -6,7 +6,8 @@ import { BuiltinDecorationStyle, NamedDecorationStyle } from "../../decorations/
 
 /**
  * When playback pauses on its own: never, after every utterance, before every block,
- * or before the first utterance starting on another page or outside the displayed spread.
+ * or before the first utterance starting on another page, outside the displayed spread,
+ * in another resource, or in another timeline item.
  */
 export const ReadAloudAutoPause = {
   none: "none",
@@ -14,6 +15,8 @@ export const ReadAloudAutoPause = {
   block: "block",
   page: "page",
   spread: "spread",
+  resource: "resource",
+  timelineItem: "timelineItem",
 } as const;
 export type ReadAloudAutoPause = typeof ReadAloudAutoPause[keyof typeof ReadAloudAutoPause];
 

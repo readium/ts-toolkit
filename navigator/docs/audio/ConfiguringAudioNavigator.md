@@ -62,7 +62,7 @@ const navigator = new AudioNavigator(
       preservePitch: true,
       skipForwardInterval: 15,
       skipBackwardInterval: 15,
-      autoPlay: true,
+      autoPause: "none",
       enableMediaSession: true
     },
     defaults: {
@@ -72,7 +72,7 @@ const navigator = new AudioNavigator(
       skipForwardInterval: 30,
       skipBackwardInterval: 30,
       pollInterval: 1000,
-      autoPlay: true,
+      autoPause: "none",
       enableMediaSession: true
     }
   }
@@ -151,7 +151,8 @@ Exact ranges, steps, and defaults are defined in [`src/preferences/Types.ts`](..
 | volume | RangePreference<number> | Audio volume level (`volumeRangeConfig`) |
 | playbackRate | RangePreference<number> | Playback speed multiplier (`playbackRateRangeConfig`) |
 | preservePitch | BooleanPreference | Best-effort pitch preservation when changing playback rate: uses native browser support if available, otherwise falls back to an audio worklet (requires CORS) |
-| autoPlay | BooleanPreference | Whether to automatically play the next track when the current one ends |
+| autoPause | EnumPreference<AudioAutoPause> | When playback pauses on its own: `"none"` never, `"resource"` at the end of each track, without playing the next one, and `"timelineItem"` on reaching another timeline item, at the start of the next one in a track, and at the end of each track, as `timelineItemChanged` reports them |
+| autoPlay | BooleanPreference | Deprecated: `false` acts as `autoPause: "resource"`, only while `autoPause` is `"none"` |
 
 ### Navigation Preferences
 

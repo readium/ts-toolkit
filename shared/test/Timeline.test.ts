@@ -746,6 +746,33 @@ describe('Timeline – locate()', () => {
     expect(t.locate(locator('chapter1.html', { fragments: ['café noir'] }))?.title).toBe('Café');
     expect(t.locate(locator('chapter1.html', { fragments: ['#café noir'] }))?.title).toBe('Café');
   });
+
+  it('8.12 nextStartTime: the earliest item start after a time in the same track', () => {
+    const t = build(
+      ro({ href: 'track1.mp3', title: 'Track 1' }, { href: 'track2.mp3', title: 'Track 2' }),
+      toc(
+        { href: 'track1.mp3#t=120', title: 'Part 2' },
+        { href: 'track1.mp3#t=60',  title: 'Part 1' },
+        { href: 'track2.mp3#t=30',  title: 'Part 3' },
+      ),
+    );
+    expect(t.nextStartTime('track1.mp3', 0)).toBe(60);
+    expect(t.nextStartTime('track1.mp3', 60)).toBe(120);
+    expect(t.nextStartTime('track1.mp3#t=90', 90)).toBe(120);
+    expect(t.nextStartTime('track1.mp3', 120)).toBeUndefined();
+    expect(t.nextStartTime('track2.mp3', 0)).toBe(30);
+  });
+
+  it('8.13 nextStartTime: fragment-only references in a single track', () => {
+    const t = build(
+      ro({ href: 'audio.mp3', title: 'Audiobook' }),
+      toc(
+        { href: '#t=0',  title: 'Intro' },
+        { href: '#t=60', title: 'Part 1' },
+      ),
+    );
+    expect(t.nextStartTime('audio.mp3', 10)).toBe(60);
+  });
 });
 
 // ---------------------------------------------------------------------------

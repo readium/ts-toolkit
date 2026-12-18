@@ -1,5 +1,6 @@
 import { Locator, LocatorLocations, getCssSelector } from "@readium/shared";
 import { AudioNavigator, AudioNavigatorConfiguration, AudioNavigatorListeners } from "../audio/AudioNavigator.ts";
+import { AudioAutoPause } from "../audio/preferences/index.ts";
 import { ReadAloudAutoPause } from "../readaloud/preferences/index.ts";
 import { MediaOverlayClip, MediaOverlays } from "./MediaOverlays.ts";
 import { clipWithText } from "./clipWithText.ts";
@@ -56,6 +57,8 @@ export class MediaOverlayNavigator {
     private autoPaused = false;
     // The `pauseDuration` silence before the next text range, during which playback is still playing.
     private breakTimer?: ReturnType<typeof setTimeout>;
+    // An audio file loaded and plays once its listeners have run, unless one pauses it.
+    private playsOnceLoaded = false;
     // The last clip read, through the gaps between clips, to tell when a text range ends.
     private lastClip?: MediaOverlayClip;
     private readonly onMediaEvent = () => this.update();
@@ -85,7 +88,9 @@ export class MediaOverlayNavigator {
             ...listeners,
             trackLoaded: media => {
                 this.attach(media);
+                this.playsOnceLoaded = this.audio.isPlaying;
                 this.update();
+                this.playsOnceLoaded = false;
                 listeners.trackLoaded?.(media);
             },
             trackEnded: locator => {
@@ -95,7 +100,7 @@ export class MediaOverlayNavigator {
         } as AudioNavigatorListeners, position !== undefined ? this.locatorAt(position, mediaOverlays.startOf(position)) : undefined, {
             ...configuration.audio,
             // The audio reading order, not the audio files', tells what plays after a file ends.
-            preferences: { ...configuration.audio?.preferences, autoPlay: false },
+            preferences: { ...configuration.audio?.preferences, autoPause: AudioAutoPause.resource },
             defaults: configuration.audio?.defaults ?? {},
         });
     }
@@ -258,7 +263,7 @@ export class MediaOverlayNavigator {
     }
 
     private playing(): boolean {
-        return !!this.breakTimer || !!this.media && !this.media.paused;
+        return this.playsOnceLoaded || !!this.breakTimer || !!this.media && !this.media.paused;
     }
 
     private endBreak() {

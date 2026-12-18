@@ -8,6 +8,8 @@ const shared = new WeakMap<Publication, ResourceDocuments>();
 /** A publication's resources read as documents, shared by everything reading them. */
 export class ResourceDocuments {
     private readonly documents = new Map<string, Promise<Document | undefined>>();
+    // The kept documents once read.
+    private readonly read = new Map<string, Document>();
 
     private constructor(private readonly publication: Publication) {}
 
@@ -22,16 +24,30 @@ export class ResourceDocuments {
         if (document) {
             this.documents.delete(href);
         } else {
-            document = this.read(href);
+            const reading = this.readDocument(href);
+            document = reading;
             // Not kept when it couldn't be read, so it is read again next time.
-            document.then(read => { if (!read && this.documents.get(href) === document) this.documents.delete(href); });
+            reading.then(read => {
+                if (this.documents.get(href) !== reading) return;
+                if (read) this.read.set(href, read);
+                else this.documents.delete(href);
+            });
         }
         this.documents.set(href, document);
-        if (this.documents.size > KEPT) this.documents.delete(this.documents.keys().next().value!);
+        if (this.documents.size > KEPT) {
+            const oldest = this.documents.keys().next().value!;
+            this.documents.delete(oldest);
+            this.read.delete(oldest);
+        }
         return document;
     }
 
-    private async read(href: string): Promise<Document | undefined> {
+    /** The document of `href` if it was read and is still kept, without reading it. */
+    readOf(href: string): Document | undefined {
+        return this.read.get(href);
+    }
+
+    private async readDocument(href: string): Promise<Document | undefined> {
         const link = this.publication.readingOrder.findWithHref(href);
         if (!link) return undefined;
         const resource = this.publication.get(link);

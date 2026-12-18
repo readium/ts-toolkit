@@ -852,14 +852,26 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         this.notifyState();
     }
 
-    // Whether `next` starts on another page than `ended` ends on, or outside the displayed spread.
+    // Whether `next` starts on another page than `ended` ends on, outside the displayed spread, in another resource or timeline item.
     private pausesBetween(ended: ReadiumSpeechUtterance, next: ReadiumSpeechUtterance | undefined): boolean {
         if (!next) return false;
+        const endLocator = this.startOf(ended);
+        const startLocator = this.startOf(next);
+        if (endLocator && startLocator && this.turns.pausesBetweenTexts(endLocator, startLocator)) return true;
         // Detached, the viewport is where the reader moved to, and the loaded unit is the spread being read.
         const displayed = this.follower.detached && this.layout() === Layout.fixed
             ? this.unit?.links.map(link => link.href) ?? []
             : this.navigator.viewport?.readingOrder ?? [];
         return this.turns.pausesBetween(this.hrefsOf(ended).at(-1), this.hrefsOf(next)[0], displayed);
+    }
+
+    // Where `utterance` starts, as `utteranceChanged` reports it, so it's in the timeline item reported for it.
+    // Announcements too, located on what they announce.
+    private startOf(utterance: ReadiumSpeechUtterance): Locator | undefined {
+        const piece = this.piecesOf(utterance)[0];
+        const locator = piece && this.locatorFor(piece);
+        const progression = this.progressionOf(utterance);
+        return locator && progression !== undefined ? locator.copyWithLocations({ progression }) : locator;
     }
 
     private hrefsOf(utterance: ReadiumSpeechUtterance): string[] {
@@ -1167,10 +1179,11 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
         return primaryLanguageOverride ? [primaryLanguageOverride, ...languages.slice(1)] : languages;
     }
 
-    // Speech knows nothing of pages and spreads, so it never auto-pauses at them itself.
+    // Speech knows nothing of pages, spreads, resources and timeline items, so it never auto-pauses at them itself.
     private static speechPreferences(preferences: IReadAloudPreferences, contentLanguage: string): SpeechPreferences {
         const { autoPause, primaryLanguageOverride, startInViewport, keepCentered, detachable, readFromPointer, mediaOverlay, classNames, utteranceStyle, wordStyle, ...speech } = preferences;
-        const ownScope = autoPause === ReadAloudAutoPause.page || autoPause === ReadAloudAutoPause.spread;
+        const ownScope = autoPause === ReadAloudAutoPause.page || autoPause === ReadAloudAutoPause.spread ||
+            autoPause === ReadAloudAutoPause.resource || autoPause === ReadAloudAutoPause.timelineItem;
         return new SpeechPreferences({
             ...speech,
             autoPause: ownScope ? ReadAloudAutoPause.none : autoPause,

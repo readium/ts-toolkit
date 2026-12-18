@@ -3,6 +3,7 @@ import { MediaNavigator, IContentProtectionConfig, IKeyboardPeripheralsConfig, K
 import { Configurable } from "../preferences/Configurable.ts";
 import { WebAudioEngine, PlaybackState, AudioMseLoaderFactory } from "./engine/index.ts";
 import {
+    AudioAutoPause,
     AudioPreferences,
     AudioDefaults,
     AudioSettings,
@@ -125,6 +126,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private _load: TrackLoad | null = null;
     private _hasLoadedInitialTrack: boolean = false;
     private _isStalled: boolean = false;
+    private _timelineItemPause: ReturnType<typeof setTimeout> | null = null;
     /** Set by destroy(); stops the deferred initial load from touching a dead instance. */
     private _destroyed: boolean = false;
     private _stalledWatchdog: ReturnType<typeof setInterval> | null = null;
@@ -347,7 +349,10 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         this.pool.audioEngine.setVolume(this._settings.volume);
         this.pool.audioEngine.setPlaybackRate(this._settings.playbackRate, this._settings.preservePitch);
 
-        if (this.positionPollInterval !== null) this.startPositionPolling();
+        if (this.positionPollInterval !== null) {
+            this.startPositionPolling();
+            this.scheduleTimelineItemPause();
+        }
 
         this.mediaSession.enable(this._settings.enableMediaSession);
     }
@@ -535,6 +540,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
         this.pool.audioEngine.on("ended", async () => {
             this.stopPositionPolling();
+            this.clearTimelineItemPause();
             this.currentLocation = this.currentLocation.copyWithLocations(new LocatorLocations({
                 position: this.currentTrackIndex() + 1,
                 progression: 1,
@@ -547,8 +553,8 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 return;
             }
             // The load of the next track starts here, so the trackEnded listener can stop it from
-            // playing with pause() or by turning autoPlay off, or replace it with go().
-            const wasAutoPlay = this._settings.autoPlay;
+            // playing with pause() or by changing autoPause or autoPlay, or replace it with go().
+            const wasAutoPlay = this.playsOnAtTrackEnd();
             const load: TrackLoad = { play: wasAutoPlay };
             this._load = load;
             try {
@@ -561,14 +567,15 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 throw error;
             }
             if (this._destroyed) return;
-            if (wasAutoPlay && !this._settings.autoPlay) {
-                // The listener turned autoPlay off; stop whichever load is current.
+            const autoPlay = this.playsOnAtTrackEnd();
+            if (wasAutoPlay && !autoPlay) {
+                // The listener made playback stop at track ends; stop whichever load is current.
                 this.pause();
-            } else if (!wasAutoPlay && this._settings.autoPlay && this._load) {
-                // The listener turned autoPlay on; play whichever load is current.
+            } else if (!wasAutoPlay && autoPlay && this._load) {
+                // The listener made playback go on at track ends; play whichever load is current.
                 this._load.play = true;
             } else if (!wasAutoPlay && !this._load?.play) {
-                // Playback stops here because autoPlay was off (unless the listener called play()).
+                // Playback stops here as it stops at track ends (unless the listener called play()).
                 this.listeners.pause(this.currentLocator);
             }
             if (this._load !== load) return; // The listener navigated elsewhere.
@@ -578,6 +585,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         this.pool.audioEngine.on("play", () => {
             if (this._load || this.pool.audioEngine.getMediaElement().paused) return;
             this.startPositionPolling();
+            this.scheduleTimelineItemPause();
             this.listeners.play(this.currentLocator);
         });
 
@@ -593,6 +601,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             // ended handler reports a pause if playback stops there.
             if (mediaElement.ended && this.canGoForward) return;
             this.stopPositionPolling();
+            this.clearTimelineItemPause();
             this.listeners.pause(this.currentLocator);
         });
 
@@ -612,6 +621,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             // regardless of play state. _notifyTimelineChange deduplicates internally.
             this._notifyTimelineChange(this.currentLocation);
             this.listeners.positionChanged(this.currentLocation);
+            if (this.positionPollInterval !== null) this.scheduleTimelineItemPause();
         });
 
         this.pool.audioEngine.on("seeking", () => { if (!this._load) this.listeners.seeking(true); });
@@ -688,6 +698,37 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         }
     }
 
+    /** Whether playback goes on into the next track when one ends. */
+    private playsOnAtTrackEnd(): boolean {
+        return this._settings.autoPause === AudioAutoPause.none && this._settings.autoPlay;
+    }
+
+    /**
+     * While playing with `autoPause` set to `timelineItem`, pauses at the start of the next
+     * timeline item in this track, and goes there, as polling would only report it later.
+     */
+    private scheduleTimelineItemPause(): void {
+        this.clearTimelineItemPause();
+        if (this._settings.autoPause !== AudioAutoPause.timelineItem) return;
+        const start = this.pub.timeline.nextStartTime(this.currentLocation.href, this.currentTime);
+        if (start === undefined) return;
+        const delay = (start - this.currentTime) / this._settings.playbackRate * 1000;
+        this._timelineItemPause = setTimeout(() => {
+            this._timelineItemPause = null;
+            // Timers drift from the media clock, e.g. while it stalls.
+            if (this.currentTime < start) return this.scheduleTimelineItemPause();
+            this.pause();
+            this.seek(start);
+        }, Math.max(0, delay));
+    }
+
+    private clearTimelineItemPause(): void {
+        if (this._timelineItemPause !== null) {
+            clearTimeout(this._timelineItemPause);
+            this._timelineItemPause = null;
+        }
+    }
+
     async go(locator: Locator, _animated: boolean, cb: (ok: boolean) => void): Promise<void> {
         // A play() or pause() during a load that this one replaces carries over.
         cb(await this.loadTrack(locator, { play: this.isPlaying }));
@@ -711,6 +752,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
             this._load = load;
             this.stopPositionPolling();
+            this.clearTimelineItemPause();
             this.pool.setCurrentAudio(trackIndex, direction);
             this.currentLocation = locator.copyWithLocations(locator.locations);
 
@@ -855,6 +897,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         this._destroyed = true;
         this._load = null;
         this.stopPositionPolling();
+        this.clearTimelineItemPause();
         this._stopStalledWatchdog();
         this.mediaSession.enable(false);
         if (this._suspiciousActivityListener) {

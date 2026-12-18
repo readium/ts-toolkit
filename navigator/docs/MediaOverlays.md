@@ -78,7 +78,7 @@ Its listeners also take `AudioNavigator`'s, and `player.audio` is its `AudioNavi
 
 Its settings, given in the `settings` configuration or with `submitSettings()`, are:
 
-- `autoPause`: `"utterance"` pauses after each text range, or clip outside one. Other values need the text displayed and only apply in `ReadAloudNavigator`.
+- `autoPause`: `"utterance"` pauses after each text range, or clip outside one. Other values only apply in `ReadAloudNavigator`.
 - `pauseDuration`: milliseconds of silence between text ranges, or clips outside one.
 
 To play the audio files as an audiobook, each once from start to end and with no text, give `mediaOverlays.audioPublication()` to an `AudioNavigator`.

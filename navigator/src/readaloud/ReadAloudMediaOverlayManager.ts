@@ -36,7 +36,7 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
     private reported?: { text: Locator; withText: Locator };
     // The text last read, whose document gets `playbackActiveClass` while playing.
     private lastText?: Locator;
-    // Paused before text on another page or outside the displayed spread, so moving to other text resumes.
+    // Paused before text on another page, outside the displayed spread, in another resource or timeline item, so moving to other text resumes.
     private pausedAtPage = false;
     // Paused before this fixed-layout page, not displayed then: playback resumes once the reader turns to it.
     private awaitedHref?: string;
@@ -294,6 +294,13 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         if (range) this.listeners.wordChanged?.(withText, withText.text?.highlight ?? "");
     }
 
+    // Where the clip's text range, or the clip outside one, starts, as `utteranceChanged` reports it, so it's in the timeline item reported for it.
+    private startOf(clip: MediaOverlayClip): Locator | undefined {
+        const locator = this.mediaOverlays.locatorOf(clip, !!clip.range);
+        const progression = this.progressionOf(clip);
+        return locator && progression !== undefined ? locator.copyWithLocations({ progression }) : locator;
+    }
+
     // How far into its resource the clip is, by the clips before it.
     private progressionOf(clip: MediaOverlayClip): number | undefined {
         const clips = this.mediaOverlays.clips.filter(other => other.href === clip.href);
@@ -345,8 +352,11 @@ export class ReadAloudMediaOverlayManager implements ReadAloudManager {
         this.follow();
     }
 
-    // Whether the clip's text is on a page that isn't shown, as `autoPause` pauses there.
+    // Whether the clip's text is on a page that isn't shown, in another resource or timeline item, as `autoPause` pauses there.
     private pausesBefore(previous: MediaOverlayClip, clip: MediaOverlayClip): boolean {
+        const end = this.startOf(previous);
+        const start = this.startOf(clip);
+        if (end && start && this.turns.pausesBetweenTexts(end, start)) return true;
         switch (this.layout()) {
             case Layout.fixed:
                 return this.turns.pausesBetween(previous.href, clip.href, this.navigator.viewport?.readingOrder ?? []);

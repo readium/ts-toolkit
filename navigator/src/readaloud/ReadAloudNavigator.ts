@@ -149,6 +149,7 @@ export class ReadAloudNavigator {
         this.turns = new ReadingTurns(navigator, {
             autoPause: () => this._settings.autoPause,
             layout: () => this.layout(),
+            timelineItemOf: locator => this.timelineItemOf(locator),
         });
         this.documents = ResourceDocuments.of(navigator.publication);
         this.mediaSession = new NavigatorMediaSession(navigator.publication, {
@@ -476,34 +477,43 @@ export class ReadAloudNavigator {
     private async timelineChanged(locator: Locator | undefined) {
         if (!locator) return;
         const token = ++this.timelineToken;
-        const inFragment = await this.inFragment(locator);
+        const ids = this.fragmentIds(locator);
+        const document = ids.length ? await this.documents.documentOf(locator.href.split("#")[0]) : undefined;
         if (token !== this.timelineToken) return;
-        const item = this.navigator.publication.timeline.locate(inFragment);
+        const item = this.timelineItemIn(locator, ids, document);
         if (item === this.timelineItem) return;
         this.timelineItem = item;
         this.mediaSession.update();
         this.listeners.timelineItemChanged?.(item);
     }
 
-    // Text read is in the last timeline fragment of its resource starting by then, as on screen.
-    private async inFragment(locator: Locator): Promise<Locator> {
-        const href = locator.href.split("#")[0];
-        const selector = getCssSelector(locator.locations);
-        const ids = this.navigator.publication.timeline.segmentsForHref(href)
+    // As reported, from a document already read: not known yet when the resource has fragments and its document isn't read.
+    private timelineItemOf(locator: Locator): TimelineItem | undefined {
+        const ids = this.fragmentIds(locator);
+        if (!ids.length) return this.timelineItemIn(locator, ids, undefined);
+        const document = this.documents.readOf(locator.href.split("#")[0]);
+        return document ? this.timelineItemIn(locator, ids, document) : undefined;
+    }
+
+    // The ids of the timeline fragments of `locator`'s resource, when its CSS selector can tell which one it's in.
+    private fragmentIds(locator: Locator): string[] {
+        if (!getCssSelector(locator.locations)) return [];
+        return this.navigator.publication.timeline.segmentsForHref(locator.href.split("#")[0])
             .flatMap(item => item.references)
             .map(ref => { const h = ref.indexOf("#"); return h >= 0 ? decodeFragmentComponent(ref.slice(h + 1)) : ""; })
             .filter(Boolean);
-        if (!selector || ids.length === 0) return locator;
-        const document = await this.documents.documentOf(href);
-        const element = document && ResourceDocuments.select(document, selector);
-        if (!document || !element) return locator;
+    }
+
+    // Text read is in the last timeline fragment of its resource starting by then, as on screen.
+    private timelineItemIn(locator: Locator, ids: string[], document: Document | undefined): TimelineItem | undefined {
+        const element = document && ResourceDocuments.select(document, getCssSelector(locator.locations));
         let last: { id: string; start: Element } | undefined;
-        for (const id of ids) {
+        if (document && element) for (const id of ids) {
             const start = ResourceDocuments.select(document, `#${ CSS.escape(id) }`);
             if (!start || !ResourceDocuments.reaches(start, element)) continue;
             if (!last || last.start.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING) last = { id, start };
         }
-        return last ? locator.copyWithLocations({ fragments: [encodeURIComponent(last.id)] }) : locator;
+        return this.navigator.publication.timeline.locate(last ? locator.copyWithLocations({ fragments: [encodeURIComponent(last.id)] }) : locator);
     }
 
     private stateChanged() {

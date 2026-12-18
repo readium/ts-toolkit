@@ -1,4 +1,4 @@
-import { Layout, Locator } from "@readium/shared";
+import { Layout, Locator, TimelineItem } from "@readium/shared";
 import { Navigator, VisualNavigatorViewport } from "../Navigator.ts";
 import { ReadAloudAutoPause } from "./preferences/index.ts";
 import { GO_TIMEOUT } from "./ReadingUnit.ts";
@@ -13,6 +13,8 @@ export interface ReadingTurnsHost {
     autoPause(): ReadAloudAutoPause;
     /** Fixed for fixed layouts and Divina, scrolled for navigators without a layout of their own. */
     layout(): Layout;
+    /** The timeline item text at `locator` is in, undefined while that isn't known yet. */
+    timelineItemOf(locator: Locator): TimelineItem | undefined;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface ReadingTurnsHost {
  */
 export type ReadingTurn = "through" | "onto" | "elsewhere";
 
-/** Pauses reading at pages and spreads, and tells when the reader turns to the one reading waits for. */
+/** Pauses reading at pages, spreads, resources and timeline items, and tells when the reader turns to the page reading waits for. */
 export class ReadingTurns {
     constructor(
         private readonly navigator: TurnedNavigator,
@@ -45,8 +47,15 @@ export class ReadingTurns {
             this.navigator.layout !== Layout.scrolled && !(this.navigator.viewport?.readingOrder ?? []).includes(href);
     }
 
+    // `timelineItem` too, as every resource is a timeline item of its own.
+    pausesAtResources(): boolean {
+        const autoPause = this.host.autoPause();
+        return autoPause === ReadAloudAutoPause.resource || autoPause === ReadAloudAutoPause.timelineItem;
+    }
+
     // Reading goes on to another resource at `href`, which may still be in the displayed spread.
     pausesBefore(href: string): boolean {
+        if (this.pausesAtResources()) return true;
         if (!this.pausesAtPages()) return false;
         const displayed = this.navigator.viewport?.readingOrder ?? [];
         if (this.host.autoPause() !== ReadAloudAutoPause.spread || displayed.length === 0) return true;
@@ -60,6 +69,17 @@ export class ReadingTurns {
             return !displayed.includes(start);
         }
         return start !== end;
+    }
+
+    // Whether text starting at `start` is in another resource than text ending at `end`, or for `timelineItem`, in another timeline item.
+    // A timeline item not known yet doesn't pause.
+    pausesBetweenTexts(end: Locator, start: Locator): boolean {
+        if (!this.pausesAtResources()) return false;
+        if (end.href.split("#")[0] !== start.href.split("#")[0]) return true;
+        if (this.host.autoPause() !== ReadAloudAutoPause.timelineItem) return false;
+        const ending = this.host.timelineItemOf(end);
+        const starting = this.host.timelineItemOf(start);
+        return !!ending && !!starting && ending !== starting;
     }
 
     // How going from `previous` to `displayed` relates to `awaited`, or undefined when it isn't displayed.

@@ -232,6 +232,21 @@ export class Timeline {
         return this.flat.find(item => this.itemMatchesHref(item, href));
     }
 
+    /**
+     * The earliest start time, in seconds, after `time` of a timeline item in the audio
+     * resource `href`: where `locate()` reaches another item.
+     */
+    nextStartTime(href: string, time: number): number | undefined {
+        const bare = href.split("#")[0];
+        let next: number | undefined;
+        for (const item of this.flat) {
+            if (!this.itemMatchesHref(item, bare)) continue;
+            const t = this.itemStartTime(item, bare);
+            if (t !== undefined && t > time && (next === undefined || t < next)) next = t;
+        }
+        return next;
+    }
+
     /** The items navigable to/from `item`: its previous/next neighbors in the flattened timeline. */
     navigableFrom(item: TimelineItem): { previous: TimelineItem | undefined; next: TimelineItem | undefined } {
         const index = this.flat.indexOf(item);

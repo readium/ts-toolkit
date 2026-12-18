@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Added
+
+- `"resource"` and `"timelineItem"` read-aloud `autoPause` values, pausing on reaching another resource or another timeline item, in every layout, with speech and media overlays
+- `autoPause` audio preference: `"none"`, `"resource"` to pause at the end of each track, or `"timelineItem"` to pause on reaching another timeline item, at its start in a track and at the end of each track. `AudioAutoPause` lists its values
+
+### Deprecated
+
+- `autoPlay` audio preference: use `autoPause: "resource"`. `false` still pauses at the end of each track while `autoPause` is `"none"`
+
+### Fixed
+
+- Read aloud with media overlays pauses as `autoPause` sets when the text reached starts another audio file, instead of playing on, and stays playing while that file loads
+
 ## [2.20.0-beta.2] – 2026-12-17
 
 ### Added
