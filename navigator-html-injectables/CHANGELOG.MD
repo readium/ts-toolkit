@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Fixed
+
+- Decorations drawn with the CSS Highlight API no longer rewrite their group's stylesheet when its rules are unchanged, which made Blink recalculate the style of the whole document once per decoration added or laid out again
+
 ## [2.11.3] – 2026-12-10
 
 ### Changed
