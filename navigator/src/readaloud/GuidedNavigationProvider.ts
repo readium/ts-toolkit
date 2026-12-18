@@ -1,5 +1,6 @@
 import { GuidedNavigationObject, Link, Publication } from "@readium/shared";
 import { decodeTextref, makeGnd } from "@readium/guided-navigation";
+import { ResourceDocuments } from "../helpers/ResourceDocuments.ts";
 
 export interface GuidedNavigationProvider {
     /**
@@ -25,29 +26,23 @@ export class PublicationGuidedNavigationProvider implements GuidedNavigationProv
     async guideFor(link: Link): Promise<GuidedNavigationObject[] | undefined> {
         const href = link.href.split("#")[0];
         if (!this.options.generateFromMarkup) {
-            const document = await this.publication.guideForLink(link, { skipAudio: true }).catch(() => undefined);
+            const document = await this.publication.guideForLink(link).catch(() => undefined);
             if (document) {
                 const guided = this.objectsIn(document.guided, href);
                 if (guided.length > 0 && this.isLocatable(guided)) return guided;
             }
         }
-        return this.generate(link, href);
+        return this.generate(href);
     }
 
-    private async generate(link: Link, href: string): Promise<GuidedNavigationObject[] | undefined> {
-        const resource = this.publication.get(link);
-        try {
-            const resourceLink = await resource.link();
-            if (!resourceLink.mediaType.isHTML) return undefined;
-            const doc = await resource.readAsXML();
-            if (!doc || doc.getElementsByTagNameNS("*", "parsererror").length > 0) return undefined;
-            const body = doc.querySelector("body");
-            if (!body) return undefined;
-            const mediaType = resourceLink.mediaType.essence === "text/html" ? "text/html" : "application/xhtml+xml";
-            return makeGnd(body, mediaType, { textrefs: { roles: true }, href })?.guided;
-        } finally {
-            resource.close();
-        }
+    // Documents are parsed with their resource's media type, so theirs tells HTML apart.
+    private async generate(href: string): Promise<GuidedNavigationObject[] | undefined> {
+        const document = await ResourceDocuments.of(this.publication).documentOf(href);
+        const mediaType = document?.contentType;
+        if (mediaType !== "text/html" && mediaType !== "application/xhtml+xml") return undefined;
+        const body = document!.querySelector("body");
+        if (!body) return undefined;
+        return makeGnd(body, mediaType, { textrefs: { roles: true }, href })?.guided;
     }
 
     // Objects without a resource of their own belong to their parent's, and are kept when that is `href` or unknown.

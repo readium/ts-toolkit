@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [2.12.0-beta.1] – 2026-12-16
+
+### Changed
+
+- **Breaking:** `guideForLink` returns the text Guided Navigation document by default, from the link's alternates then the manifest's links, skipping media overlays as `hasMediaOverlays` recognizes them or by their `audioref`s or `videoref`s. `{ overlay: true }` returns the media overlay instead. `skipAudio` is removed: its behavior is the default
+- `hasMediaOverlays` also detects a media overlay for the whole publication in the manifest's links, recognized as a media overlay alternate is
+
+## [2.12.0-beta.0] – 2026-12-15
+
+### Added
+
+- `hasMediaOverlay` (link) and `hasMediaOverlays` (publication): whether a reading order resource has a media overlay, without fetching it. That is a Guided Navigation alternate with a `duration`, or served as the Readium streamer's `~readium/media-overlay.json`
+
 ## [2.11.0] – 2026-12-10
 
 ### Added

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [1.4.7-beta.1] – 2026-12-16
+
+### Changed
+
+- Republished against `@readium/navigator-html-injectables@2.12.0-beta.1`/`@readium/shared@2.12.0-beta.1`
+
+## [1.4.7-beta.0] – 2026-12-15
+
+### Changed
+
+- Republished against `@readium/navigator-html-injectables@2.12.0-beta.0`/`@readium/shared@2.12.0-beta.0`
+
 ## [1.4.6] – 2026-12-10
 
 ### Changed

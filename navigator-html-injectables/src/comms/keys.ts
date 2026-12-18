@@ -46,6 +46,7 @@ export type CommsCommandKey =
     "decoration_resize" |
     "decoration_activatable" |
     "decoration_hoverable" |
+    "class_names" |
     "protect" |
     "unprotect" |
     "unfocus" |

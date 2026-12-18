@@ -1,3 +1,4 @@
+export * from './ClassNames.ts';
 export * from './Decorator.ts';
 export * from './Module.ts';
 export * from './ModuleLibrary.ts';

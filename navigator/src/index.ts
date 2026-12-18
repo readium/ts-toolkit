@@ -1,5 +1,6 @@
 export * from './Navigator.ts';
 export * from './decorations/index.ts';
+export * from './classnames/index.ts';
 export * from './webpub/index.ts';
 export * from './epub/index.ts';
 export * from './divina/index.ts';
@@ -9,3 +10,4 @@ export * from './preferences/index.ts';
 export * from './css/index.ts';
 export * from './injection/index.ts';
 export * from './readaloud/index.ts';
+export * from './mediaoverlay/index.ts';

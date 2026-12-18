@@ -6,6 +6,7 @@ import { Peripherals } from "./Peripherals.ts";
 import { ReflowableSetup } from "./setup/ReflowableSetup.ts";
 import { FixedSetup } from "./setup/FixedSetup.ts";
 import { Decorator } from "./Decorator.ts";
+import { ClassNames } from "./ClassNames.ts";
 import { WebPubSetup } from "./setup/WebPubSetup.ts";
 import { PrintProtector } from "../protection/PrintProtector.ts";
 import { CJKVerticalSnapper } from "./snapper/CJKVerticalSnapper.ts";
@@ -20,6 +21,7 @@ export type ModuleName =
     "webpub_snapper" |
     "fixed_setup" |
     "decorator" |
+    "class_names" |
     "reflowable_setup" |
     "peripherals" |
     "webpub_setup" |
@@ -29,6 +31,7 @@ export type ModuleName =
 export const FXLModules: ModuleName[] = [
     "fixed_setup",
     "decorator",
+    "class_names",
     "peripherals",
     "print_protection"
 ];
@@ -37,6 +40,7 @@ export const FXLModules: ModuleName[] = [
 export const ReflowableModules: ModuleName[] = [
     "reflowable_setup",
     "decorator",
+    "class_names",
     "peripherals",
     "column_snapper",
     "scroll_snapper",
@@ -49,6 +53,7 @@ export const WebPubModules: ModuleName[] = [
     "webpub_setup",
     "webpub_snapper",
     "decorator",
+    "class_names",
     "peripherals",
     "print_protection"
 ];
@@ -61,6 +66,7 @@ export const ModuleLibrary = new Map<string, ModuleDerived>([
     WebPubSnapper,
     Peripherals,
     Decorator,
+    ClassNames,
     ColumnSnapper,
     ScrollSnapper,
     CJKVerticalSnapper,

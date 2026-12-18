@@ -1,7 +1,7 @@
 import { IPreferencesEditor } from "../../preferences/PreferencesEditor.ts";
-import { AudioPreferences } from "./AudioPreferences.ts";
+import { AudioAutoPause, AudioPreferences } from "./AudioPreferences.ts";
 import { AudioSettings } from "./AudioSettings.ts";
-import { Preference, BooleanPreference, RangePreference } from "../../preferences/Preference.ts";
+import { Preference, BooleanPreference, EnumPreference, RangePreference } from "../../preferences/Preference.ts";
 import { 
   volumeRangeConfig,
   playbackRateRangeConfig,
@@ -26,6 +26,7 @@ export class AudioPreferencesEditor implements IPreferencesEditor {
       skipForwardInterval: null,
       pollInterval: null,
       autoPlay: null,
+      autoPause: null,
       enableMediaSession: null
     });
   }
@@ -108,6 +109,7 @@ export class AudioPreferencesEditor implements IPreferencesEditor {
     });
   }
 
+  /** @deprecated Use `autoPause: "resource"`. Applies only while `autoPause` is `"none"`. */
   get autoPlay(): BooleanPreference {
     return new BooleanPreference({
       initialValue: this.preferences.autoPlay,
@@ -116,6 +118,18 @@ export class AudioPreferencesEditor implements IPreferencesEditor {
       onChange: (newValue: boolean | null | undefined) => {
         this.updatePreference("autoPlay", newValue ?? null);
       }
+    });
+  }
+
+  get autoPause(): EnumPreference<AudioAutoPause> {
+    return new EnumPreference<AudioAutoPause>({
+      initialValue: this.preferences.autoPause,
+      effectiveValue: this.settings.autoPause,
+      isEffective: this.preferences.autoPause !== null,
+      onChange: (newValue) => {
+        this.updatePreference("autoPause", newValue ?? null);
+      },
+      supportedValues: Object.values(AudioAutoPause)
     });
   }
 

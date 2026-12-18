@@ -1,8 +1,9 @@
-import { Link, Locator, LocatorLocations, Publication, Timeline, TimelineItem, getTime as locatorTime } from "@readium/shared";
+import { Link, Locator, LocatorLocations, Publication, Timeline, TimelineItem, getTime as locatorTime, parseNptTime } from "@readium/shared";
 import { MediaNavigator, IContentProtectionConfig, IKeyboardPeripheralsConfig, KeyboardPeripheralEventData } from "../Navigator.ts";
 import { Configurable } from "../preferences/Configurable.ts";
 import { WebAudioEngine, PlaybackState, AudioMseLoaderFactory } from "./engine/index.ts";
 import {
+    AudioAutoPause,
     AudioPreferences,
     AudioDefaults,
     AudioSettings,
@@ -15,6 +16,7 @@ import { ContextMenuEvent, SuspiciousActivityEvent } from "@readium/navigator-ht
 import { AudioNavigatorProtector } from "./protection/AudioNavigatorProtector.ts";
 import { NAVIGATOR_SUSPICIOUS_ACTIVITY_EVENT } from "../protection/NavigatorProtector.ts";
 import { KeyboardPeripherals, NAVIGATOR_KEYBOARD_PERIPHERAL_EVENT } from "../peripherals/KeyboardPeripherals.ts";
+import { NavigatorMediaSession } from "../helpers/NavigatorMediaSession.ts";
 
 export interface AudioMetadata {
     duration: number;
@@ -109,7 +111,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private _defaults: AudioDefaults;
     private _settings: AudioSettings;
     private _preferencesEditor: AudioPreferencesEditor | null = null;
-    private _mediaSessionEnabled: boolean = false;
+    private readonly mediaSession: NavigatorMediaSession;
     private pool: AudioPoolManager;
     private readonly _navigatorProtector: AudioNavigatorProtector | null = null;
     private _currentTimelineItem: TimelineItem | undefined;
@@ -124,6 +126,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private _load: TrackLoad | null = null;
     private _hasLoadedInitialTrack: boolean = false;
     private _isStalled: boolean = false;
+    private _timelineItemPause: ReturnType<typeof setTimeout> | null = null;
     /** Set by destroy(); stops the deferred initial load from touching a dead instance. */
     private _destroyed: boolean = false;
     private _stalledWatchdog: ReturnType<typeof setInterval> | null = null;
@@ -136,6 +139,17 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         super();
         this.pub = publication;
         this.listeners = defaultListeners(listeners);
+        this.mediaSession = new NavigatorMediaSession(publication, {
+            play: () => this.play(),
+            pause: () => this.pause(),
+            previoustrack: () => this.goBackward(false, () => {}),
+            nexttrack: () => this.goForward(false, () => {}),
+            seekbackward: (details) => this.jump(-(details.seekOffset || 10)),
+            seekforward: (details) => this.jump(details.seekOffset || 10),
+        }, () => {
+            const trackIndex = this.currentTrackIndex();
+            return this.pub.readingOrder.items[trackIndex]?.title || `Track ${trackIndex + 1}`;
+        });
 
         this._preferences = new AudioPreferences(configuration.preferences);
         this._defaults = new AudioDefaults(configuration.defaults);
@@ -295,9 +309,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         this.listeners.positionChanged(this.currentLocator);
         if (load !== this._load) return false;
 
-        if (options.mediaSession && this._settings.enableMediaSession) {
-            this.updateMediaSessionMetadata();
-        }
+        if (options.mediaSession) this.mediaSession.update();
 
         this._load = null;
         if (load.play) this.play();
@@ -337,15 +349,12 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         this.pool.audioEngine.setVolume(this._settings.volume);
         this.pool.audioEngine.setPlaybackRate(this._settings.playbackRate, this._settings.preservePitch);
 
-        if (this.positionPollInterval !== null) this.startPositionPolling();
-
-        if (this._settings.enableMediaSession && !this._mediaSessionEnabled) {
-            this._mediaSessionEnabled = true;
-            this.setupMediaSession();
-        } else if (!this._settings.enableMediaSession && this._mediaSessionEnabled) {
-            this._mediaSessionEnabled = false;
-            this.destroyMediaSession();
+        if (this.positionPollInterval !== null) {
+            this.startPositionPolling();
+            this.scheduleTimelineItemPause();
         }
+
+        this.mediaSession.enable(this._settings.enableMediaSession);
     }
 
     get publication(): Publication {
@@ -361,9 +370,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         if (item !== this._currentTimelineItem) {
             this._currentTimelineItem = item;
             this.listeners.timelineItemChanged(item);
-            if (this._settings.enableMediaSession) {
-                this.updateMediaSessionMetadata();
-            }
+            this.mediaSession.update();
         }
     }
 
@@ -533,6 +540,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
         this.pool.audioEngine.on("ended", async () => {
             this.stopPositionPolling();
+            this.clearTimelineItemPause();
             this.currentLocation = this.currentLocation.copyWithLocations(new LocatorLocations({
                 position: this.currentTrackIndex() + 1,
                 progression: 1,
@@ -545,8 +553,8 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 return;
             }
             // The load of the next track starts here, so the trackEnded listener can stop it from
-            // playing with pause() or by turning autoPlay off, or replace it with go().
-            const wasAutoPlay = this._settings.autoPlay;
+            // playing with pause() or by changing autoPause or autoPlay, or replace it with go().
+            const wasAutoPlay = this.playsOnAtTrackEnd();
             const load: TrackLoad = { play: wasAutoPlay };
             this._load = load;
             try {
@@ -559,14 +567,15 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 throw error;
             }
             if (this._destroyed) return;
-            if (wasAutoPlay && !this._settings.autoPlay) {
-                // The listener turned autoPlay off; stop whichever load is current.
+            const autoPlay = this.playsOnAtTrackEnd();
+            if (wasAutoPlay && !autoPlay) {
+                // The listener made playback stop at track ends; stop whichever load is current.
                 this.pause();
-            } else if (!wasAutoPlay && this._settings.autoPlay && this._load) {
-                // The listener turned autoPlay on; play whichever load is current.
+            } else if (!wasAutoPlay && autoPlay && this._load) {
+                // The listener made playback go on at track ends; play whichever load is current.
                 this._load.play = true;
             } else if (!wasAutoPlay && !this._load?.play) {
-                // Playback stops here because autoPlay was off (unless the listener called play()).
+                // Playback stops here as it stops at track ends (unless the listener called play()).
                 this.listeners.pause(this.currentLocator);
             }
             if (this._load !== load) return; // The listener navigated elsewhere.
@@ -576,6 +585,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         this.pool.audioEngine.on("play", () => {
             if (this._load || this.pool.audioEngine.getMediaElement().paused) return;
             this.startPositionPolling();
+            this.scheduleTimelineItemPause();
             this.listeners.play(this.currentLocator);
         });
 
@@ -591,6 +601,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             // ended handler reports a pause if playback stops there.
             if (mediaElement.ended && this.canGoForward) return;
             this.stopPositionPolling();
+            this.clearTimelineItemPause();
             this.listeners.pause(this.currentLocator);
         });
 
@@ -610,6 +621,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             // regardless of play state. _notifyTimelineChange deduplicates internally.
             this._notifyTimelineChange(this.currentLocation);
             this.listeners.positionChanged(this.currentLocation);
+            if (this.positionPollInterval !== null) this.scheduleTimelineItemPause();
         });
 
         this.pool.audioEngine.on("seeking", () => { if (!this._load) this.listeners.seeking(true); });
@@ -663,32 +675,6 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         }
     }
 
-    private setupMediaSession(): void {
-        if (!("mediaSession" in navigator)) return;
-        navigator.mediaSession.setActionHandler("play", () => this.play());
-        navigator.mediaSession.setActionHandler("pause", () => this.pause());
-        navigator.mediaSession.setActionHandler("previoustrack", () => this.goBackward(false, () => {}));
-        navigator.mediaSession.setActionHandler("nexttrack", () => this.goForward(false, () => {}));
-        navigator.mediaSession.setActionHandler("seekbackward", (details) => this.jump(-(details.seekOffset || 10)));
-        navigator.mediaSession.setActionHandler("seekforward", (details) => this.jump(details.seekOffset || 10));
-        this.updateMediaSessionMetadata();
-    }
-
-    private updateMediaSessionMetadata(): void {
-        if (!("mediaSession" in navigator)) return;
-        const trackIndex = this.currentTrackIndex();
-        const track = this.pub.readingOrder.items[trackIndex];
-        const cover = this.pub.getCover();
-        navigator.mediaSession.metadata = new MediaMetadata({
-            title: track?.title || `Track ${trackIndex + 1}`,
-            artist: this.pub.metadata.authors
-                ? this.pub.metadata.authors.items.map((a) => a.name.getTranslation()).join(", ")
-                : undefined,
-            album: this.pub.metadata.title.getTranslation(),
-            artwork: cover ? [{ src: cover.toURL(this.pub.baseURL) ?? cover.href, type: cover.type }] : undefined,
-        });
-    }
-
     private startPositionPolling(): void {
         this.stopPositionPolling();
         this.positionPollInterval = setInterval(() => {
@@ -709,6 +695,67 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         if (this.positionPollInterval !== null) {
             clearInterval(this.positionPollInterval);
             this.positionPollInterval = null;
+        }
+    }
+
+    /** Whether playback goes on into the next track when one ends. */
+    private playsOnAtTrackEnd(): boolean {
+        return this._settings.autoPause === AudioAutoPause.none && this._settings.autoPlay;
+    }
+
+    /**
+     * While playing with `autoPause` set to `timelineItem`, pauses at the start of the next
+     * timeline item in this track, and goes there, as polling would only report it later.
+     */
+    private scheduleTimelineItemPause(): void {
+        this.clearTimelineItemPause();
+        if (this._settings.autoPause !== AudioAutoPause.timelineItem) return;
+        const start = this.nextTimelineItemStart();
+        if (start === undefined) return;
+        const delay = (start - this.currentTime) / this._settings.playbackRate * 1000;
+        this._timelineItemPause = setTimeout(() => {
+            this._timelineItemPause = null;
+            // Timers drift from the media clock, e.g. while it stalls.
+            if (this.currentTime < start) return this.scheduleTimelineItemPause();
+            this.pause();
+            this.seek(start);
+        }, Math.max(0, delay));
+    }
+
+    /** The earliest start, after the current time, of a timeline item in this track: where `locate()` reaches another item. */
+    private nextTimelineItemStart(): number | undefined {
+        const href = this.currentLocation.href.split("#")[0];
+        const time = this.currentTime;
+        let next: number | undefined;
+        const visit = (items: TimelineItem[]) => {
+            for (const item of items) {
+                const start = this.timelineItemStart(item, href);
+                if (start !== undefined && start > time && (next === undefined || start < next)) next = start;
+                if (item.children) visit(item.children);
+            }
+        };
+        visit(this.pub.timeline.items);
+        return next;
+    }
+
+    // A reference without a resource, e.g. "#t=60" in a single-track publication, is in the current track.
+    private timelineItemStart(item: TimelineItem, href: string): number | undefined {
+        for (const reference of item.references) {
+            const hashIndex = reference.indexOf("#");
+            const referenceHref = hashIndex >= 0 ? reference.slice(0, hashIndex) : reference;
+            if ((referenceHref || href) !== href) continue;
+            const fragment = hashIndex >= 0 ? reference.slice(hashIndex + 1) : undefined;
+            if (!fragment) return 0;
+            const match = fragment.match(/(?:^|&)t=([^&]+)/);
+            return match ? parseNptTime(match[1]) : undefined;
+        }
+        return undefined;
+    }
+
+    private clearTimelineItemPause(): void {
+        if (this._timelineItemPause !== null) {
+            clearTimeout(this._timelineItemPause);
+            this._timelineItemPause = null;
         }
     }
 
@@ -735,6 +782,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
 
             this._load = load;
             this.stopPositionPolling();
+            this.clearTimelineItemPause();
             this.pool.setCurrentAudio(trackIndex, direction);
             this.currentLocation = locator.copyWithLocations(locator.locations);
 
@@ -875,23 +923,13 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         remote.ondisconnect = () => this.listeners.remotePlaybackStateChanged("disconnected");
     }
 
-    private destroyMediaSession(): void {
-        if (!("mediaSession" in navigator)) return;
-        navigator.mediaSession.metadata = null;
-        navigator.mediaSession.setActionHandler("play", null);
-        navigator.mediaSession.setActionHandler("pause", null);
-        navigator.mediaSession.setActionHandler("previoustrack", null);
-        navigator.mediaSession.setActionHandler("nexttrack", null);
-        navigator.mediaSession.setActionHandler("seekbackward", null);
-        navigator.mediaSession.setActionHandler("seekforward", null);
-    }
-
     destroy(): void {
         this._destroyed = true;
         this._load = null;
         this.stopPositionPolling();
+        this.clearTimelineItemPause();
         this._stopStalledWatchdog();
-        this.destroyMediaSession();
+        this.mediaSession.enable(false);
         if (this._suspiciousActivityListener) {
             window.removeEventListener(NAVIGATOR_SUSPICIOUS_ACTIVITY_EVENT, this._suspiciousActivityListener);
         }

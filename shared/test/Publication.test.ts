@@ -291,29 +291,96 @@ describe('Publication Tests', () => {
       expect(doc?.guided[0].text?.plain).toBe('Hello');
     });
 
-    it('returns the alternate document by default, even with audioref', async () => {
-      const { publication, chapter, requested } = createGuidedPublication({ 'mo.json?ref=c1.xhtml': mediaOverlay }, true);
-      const doc = await publication.guideForLink(chapter);
-      expect(requested).toEqual(['mo.json?ref=c1.xhtml']);
-      expect(doc?.guided[0].audioref).toBe('a.mp3#t=0,1');
-    });
-
-    it('falls back to the global document with skipAudio when the alternate has audioref', async () => {
+    it('falls back to the global document when the alternate has audioref', async () => {
       const { publication, chapter, requested } = createGuidedPublication({
         'mo.json?ref=c1.xhtml': mediaOverlay,
         'gn.json?ref=c1.xhtml': html,
       }, true);
-      const doc = await publication.guideForLink(chapter, { skipAudio: true });
+      const doc = await publication.guideForLink(chapter);
       expect(requested).toEqual(['mo.json?ref=c1.xhtml', 'gn.json?ref=c1.xhtml']);
       expect(doc?.guided[0].text?.plain).toBe('Hello');
     });
 
-    it('returns undefined with skipAudio when every document has audioref', async () => {
+    it('falls back to the global document when the alternate has videoref', async () => {
+      const { publication, chapter, requested } = createGuidedPublication({
+        'mo.json?ref=c1.xhtml': { guided: [{ textref: 'c1.xhtml#p1', videoref: 'v.mp4#t=0,1' }] },
+        'gn.json?ref=c1.xhtml': html,
+      }, true);
+      const doc = await publication.guideForLink(chapter);
+      expect(requested).toEqual(['mo.json?ref=c1.xhtml', 'gn.json?ref=c1.xhtml']);
+      expect(doc?.guided[0].text?.plain).toBe('Hello');
+    });
+
+    it('returns undefined when every document has audioref', async () => {
       const { publication, chapter } = createGuidedPublication({
         'mo.json?ref=c1.xhtml': mediaOverlay,
         'gn.json?ref=c1.xhtml': mediaOverlay,
       }, true);
-      expect(await publication.guideForLink(chapter, { skipAudio: true })).toBeUndefined();
+      expect(await publication.guideForLink(chapter)).toBeUndefined();
+    });
+
+    describe('by kind', () => {
+      const text = new Link({ href: '~readium/guided-navigation.json{?ref}', type: GN, templated: true });
+      const overlay = new Link({ href: '~readium/media-overlay.json{?ref}', type: GN, templated: true });
+
+      function createPublication(links: Link[], alternates: Link[] = []) {
+        const requested: string[] = [];
+        const fetcher: Fetcher = {
+          links: () => [],
+          close: () => {},
+          get: (link: Link) => {
+            requested.push(link.href);
+            return { readAsJSON: async () => link.href.includes('media-overlay') ? mediaOverlay : html } as unknown as Resource;
+          },
+        };
+        const chapter = new Link({ href: 'c1.xhtml', type: 'application/xhtml+xml', alternates: alternates.length ? new Links(alternates) : undefined });
+        const publication = new Publication({
+          manifest: new Manifest({
+            metadata: new Metadata({ title: new LocalizedString('Title') }),
+            links: new Links(links),
+            readingOrder: new Links([chapter]),
+          }),
+          fetcher,
+        });
+        return { publication, chapter, requested };
+      }
+
+      it('fetches the global media overlay with overlay, not the global text document listed before it', async () => {
+        const { publication, chapter, requested } = createPublication([text, overlay]);
+        const doc = await publication.guideForLink(chapter, { overlay: true });
+        expect(requested).toEqual(['~readium/media-overlay.json?ref=c1.xhtml']);
+        expect(doc?.guided[0].audioref).toBe('a.mp3#t=0,1');
+      });
+
+      it('fetches the media overlay alternate with overlay, not a text alternate listed before it', async () => {
+        const { publication, chapter, requested } = createPublication([text], [
+          new Link({ href: '~readium/guided-navigation.json?ref=c1.xhtml', type: GN }),
+          new Link({ href: '~readium/media-overlay.json?ref=c1.xhtml', type: GN }),
+        ]);
+        await publication.guideForLink(chapter, { overlay: true });
+        expect(requested).toEqual(['~readium/media-overlay.json?ref=c1.xhtml']);
+      });
+
+      it('fetches nothing with overlay without a media overlay', async () => {
+        const { publication, chapter, requested } = createPublication([text]);
+        expect(await publication.guideForLink(chapter, { overlay: true })).toBeUndefined();
+        expect(requested).toEqual([]);
+      });
+
+      it('fetches the global text document by default, not the media overlay listed before it', async () => {
+        const { publication, chapter, requested } = createPublication([overlay, text]);
+        const doc = await publication.guideForLink(chapter);
+        expect(requested).toEqual(['~readium/guided-navigation.json?ref=c1.xhtml']);
+        expect(doc?.guided[0].text?.plain).toBe('Hello');
+      });
+
+      it('skips a media overlay alternate by default without fetching it', async () => {
+        const { publication, chapter, requested } = createPublication([text], [
+          new Link({ href: '~readium/media-overlay.json?ref=c1.xhtml', type: GN }),
+        ]);
+        await publication.guideForLink(chapter);
+        expect(requested).toEqual(['~readium/guided-navigation.json?ref=c1.xhtml']);
+      });
     });
   });
 });

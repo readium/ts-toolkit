@@ -19,9 +19,9 @@ export class ReadingUnits {
     private readonly spreads: boolean;
     private moveTimeout?: ReturnType<typeof setTimeout>;
 
-    constructor(private readonly navigator: Navigator & { readonly viewport?: VisualNavigatorViewport }) {
-        const metadata = navigator.publication.metadata;
-        this.spreads = metadata.effectiveLayout === Layout.fixed && !metadata.conformsTo?.includes(Profile.DIVINA);
+    /** `layout` is the one reading aloud uses, scrolled when nothing displays the publication. */
+    constructor(private readonly navigator: Navigator & { readonly viewport?: VisualNavigatorViewport }, layout: Layout) {
+        this.spreads = layout === Layout.fixed && !navigator.publication.metadata.conformsTo?.includes(Profile.DIVINA);
     }
 
     /** Whether a move made to find a spread is still under way. */

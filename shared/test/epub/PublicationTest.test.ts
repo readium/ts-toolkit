@@ -1,4 +1,4 @@
-import { Manifest, Publication, getPageList, getLandmarks, getListOfAudioClips, getListOfIllustrations, getListOfTables, getListOfVideoClips } from '../../src';
+import { Manifest, Publication, getPageList, getLandmarks, getListOfAudioClips, getListOfIllustrations, getListOfTables, getListOfVideoClips, hasMediaOverlays } from '../../src';
 
 const manifestJSON = {
   '@context': 'https://readium.org/webpub-manifest/context.jsonld',
@@ -87,5 +87,46 @@ describe('Epub Publication Tests', () => {
       expect.arrayContaining(['pageList', 'landmarks', 'loa', 'loi', 'lot', 'lov'])
     );
     expect(publication.subcollections?.size).toBe(6);
+  });
+
+  const withAlternate = (alternate: object) => new Publication({ manifest: Manifest.deserialize({
+    ...manifestJSON,
+    readingOrder: [{ href: 'EPUB/georgia.xhtml', type: 'application/xhtml+xml', alternate: [alternate] }],
+  })! });
+
+  it('has no media overlays with only a publication-wide text-only guide', () => {
+    const manifest = Manifest.deserialize({
+      ...manifestJSON,
+      links: [{ href: '~readium/guided-navigation.json{?ref}', templated: true, type: 'application/guided-navigation+json' }],
+    });
+    expect(hasMediaOverlays(new Publication({ manifest: manifest! }))).toBe(false);
+  });
+
+  it('has media overlays with the streamer\'s publication-wide media overlay', () => {
+    const manifest = Manifest.deserialize({
+      ...manifestJSON,
+      links: [{ href: '~readium/media-overlay.json{?ref}', templated: true, type: 'application/guided-navigation+json' }],
+    });
+    expect(hasMediaOverlays(new Publication({ manifest: manifest! }))).toBe(true);
+  });
+
+  it('has media overlays with a publication-wide guide that has a duration', () => {
+    const manifest = Manifest.deserialize({
+      ...manifestJSON,
+      links: [{ href: 'guided/publication.json', type: 'application/guided-navigation+json', duration: 3600 }],
+    });
+    expect(hasMediaOverlays(new Publication({ manifest: manifest! }))).toBe(true);
+  });
+
+  it('has no media overlays with a text-only guide as alternate', () => {
+    expect(hasMediaOverlays(withAlternate({ href: '~readium/guided-navigation.json?ref=EPUB%2Fgeorgia.xhtml', type: 'application/guided-navigation+json' }))).toBe(false);
+  });
+
+  it('has media overlays with the streamer\'s media overlay alternate', () => {
+    expect(hasMediaOverlays(withAlternate({ href: '~readium/media-overlay.json?ref=EPUB%2Fgeorgia.xhtml', type: 'application/guided-navigation+json' }))).toBe(true);
+  });
+
+  it('has media overlays with a Guided Navigation alternate that has a duration', () => {
+    expect(hasMediaOverlays(withAlternate({ href: 'guided/georgia.json', type: 'application/guided-navigation+json', duration: 120 }))).toBe(true);
   });
 });

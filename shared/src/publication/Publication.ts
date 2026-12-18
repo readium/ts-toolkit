@@ -14,6 +14,7 @@ import { GuidedNavigationDocument, GuidedNavigationObject } from "./GuidedNaviga
 import { MediaType, URITemplate } from "../util/index.ts";
 import { Timeline } from './services/timeline/Timeline.ts';
 import { buildTimeline } from './services/timeline/index.ts';
+import { isMediaOverlayGuide } from './epub/mediaOverlayGuide.ts';
 
 /** Shared model for a Readium Publication. */
 export class Publication {
@@ -135,42 +136,29 @@ export class Publication {
   }
 
   /**
-   * Fetches the Guided Navigation document for the given [link].
-   * With `skipAudio`, a document carrying `audioref`s (e.g. from media overlays) is skipped
-   * in favour of the manifest's global document.
+   * Fetches the Guided Navigation document for the given [link]: its alternate, else the manifest's global document.
+   * By default, the text one: a media overlay, as `hasMediaOverlays` recognizes it or by its `audioref`s or `videoref`s, is skipped.
+   * With `overlay`, the media overlay.
    */
-  public async guideForLink(link: Link, options?: { skipAudio?: boolean }): Promise<GuidedNavigationDocument | undefined> {
-    const findGNLink = (l: Link): Link | undefined => l.alternates?.findWithMediaType(
-      'application/guided-navigation+json'
-    );
+  public async guideForLink(link: Link, options?: { overlay?: boolean }): Promise<GuidedNavigationDocument | undefined> {
+    const type = 'application/guided-navigation+json';
+    let alternates = link.alternates?.filterByMediaType(type) ?? [];
+    // A link without one, e.g. built from a locator, takes the alternates of the manifest's link with its href
+    if(alternates.length === 0) alternates = this.linkWithHref(link.href)?.alternates?.filterByMediaType(type) ?? [];
+    const candidates = [...alternates, ...(this.manifest.links?.filterByMediaType(type) ?? [])];
 
-    let guidedNavigationLink = findGNLink(link);
-    if(!guidedNavigationLink) {
-      // If provided link doesn't have a guided navigation link,
-      // search through the manfiest for a matching Link based on the `href`
-      const foundLink = this.linkWithHref(link.href);
-      if (foundLink !== undefined) {
-        // A Link was found, attempt to find a guided navigation link
-        guidedNavigationLink = findGNLink(foundLink);
-      }
+    if(options?.overlay) {
+      const mediaOverlay = candidates.find(isMediaOverlayGuide);
+      return mediaOverlay ? this.fetchGuide(mediaOverlay, link) : undefined;
     }
 
-    if(guidedNavigationLink) {
-      const document = await this.fetchGuide(guidedNavigationLink, link);
-      if(!options?.skipAudio || !document || !hasAudioref(document.guided)) return document;
+    for(const candidate of candidates) {
+      if(isMediaOverlayGuide(candidate)) continue;
+      const document = await this.fetchGuide(candidate, link);
+      // A media overlay can lack what recognizes it from its link.
+      if(document && !hasMediaref(document.guided)) return document;
     }
-
-    // Try to use the manifest's global document
-    const globalLink = this.manifest.links?.findWithMediaType(
-      'application/guided-navigation+json'
-    );
-
-    // Unable to find any guided navigation Link, give up
-    if(!globalLink) return;
-
-    const document = await this.fetchGuide(globalLink, link);
-    if(options?.skipAudio && document && hasAudioref(document.guided)) return;
-    return document;
+    return undefined;
   }
 
   private fetchGuide(guidedNavigationLink: Link, link: Link): Promise<GuidedNavigationDocument | undefined> {
@@ -212,6 +200,6 @@ export class Publication {
   }
 }
 
-function hasAudioref(objects: GuidedNavigationObject[] | undefined): boolean {
-  return !!objects?.some(o => o.audioref !== undefined || hasAudioref(o.children));
+function hasMediaref(objects: GuidedNavigationObject[] | undefined): boolean {
+  return !!objects?.some(o => o.audioref !== undefined || o.videoref !== undefined || hasMediaref(o.children));
 }

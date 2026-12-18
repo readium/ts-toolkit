@@ -5,6 +5,81 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [2.20.0-beta.5] – 2026-12-18
+
+### Added
+
+- `nextStep`, `previousStep` and `escapable` read-aloud preferences from `@readium/speech`: how far `next()` and `previous()` move with speech, and the structures they move over whole, also after an auto-pause and across reading units. `NavigationStep`, `navigationSteps` and `escapableRoles` are exported, the values they take
+
+## [2.20.0-beta.4] – 2026-12-18
+
+### Changed
+
+- With `HeadlessNavigator`, `ReadAloudNavigator` keeps the screen awake only while speech reads, as browsers stop speech synthesis once the screen sleeps. Media overlays let it turn off
+
+## [2.20.0-beta.3] – 2026-12-18
+
+### Added
+
+- `"resource"` and `"timelineItem"` read-aloud `autoPause` values, pausing on reaching another resource or another timeline item, in every layout, with speech and media overlays
+- `autoPause` audio preference: `"none"`, `"resource"` to pause at the end of each track, or `"timelineItem"` to pause on reaching another timeline item, at its start in a track and at the end of each track. `AudioAutoPause` lists its values
+
+### Deprecated
+
+- `autoPlay` audio preference: use `autoPause: "resource"`. `false` still pauses at the end of each track while `autoPause` is `"none"`
+
+### Fixed
+
+- Read aloud with media overlays pauses as `autoPause` sets when the text reached starts another audio file, instead of playing on, and stays playing while that file loads
+
+## [2.20.0-beta.2] – 2026-12-17
+
+### Added
+
+- `HeadlessNavigator`, navigating a publication without displaying it: going to a locator only moves its position, reported with `positionChanged` and `timelineItemChanged` once loaded and on each move, as by the other navigators, and its `keyboardPeripherals` reported with `peripheral`, as by `AudioNavigator`. With it, `ReadAloudNavigator` reads a publication aloud, with speech or its media overlays, without displaying anything, moving it to the first clip from a resource without clips when reading media overlays
+- `go(locator)` on `ReadAloudNavigator` and `MediaOverlayNavigator`, moving to a locator as `play(locator)` does, but reading on only when playing: paused or not started, it stays paused there
+- `MediaOverlays.withText(locator)`, adding the text of the element a locator's CSS selector selects, read from its resource
+- The locators `utteranceChanged` receives have the `progression` in their resource where the utterance starts, and with the publication's positions in the new `positions` configuration, the `position` and `totalProgression` of the last position starting by then
+- `timelineItemChanged` read-aloud listener, receiving the timeline item of the text being read when it changes, whatever the navigator displays
+- `remotePlayback` on `ReadAloudNavigator` and the `remotePlaybackStateChanged` read-aloud listener, casting the audio of media overlays as with `AudioNavigator`
+- `enableMediaSession` read-aloud preference, `true` by default: the browser's media controls show the publication and the table of contents entry being read, and play, pause and move by utterance. With media overlays, they replace those of their `AudioNavigator`, which moved by audio file
+
+### Fixed
+
+- Read aloud with media overlays referencing their text by element gives that text to `utteranceChanged` and `wordChanged`, and switching to speech goes on from the same text instead of the start of its resource
+- Read aloud started from a locator with only a progression, such as a position, starts at the first utterance or clip from there in its resource instead of at its start, with speech and media overlays, as does `MediaOverlays.clipFor`
+- Media overlays started or moved to a clip of the first audio file before it has loaded start at that clip instead of the start of the file
+- Reattaching read aloud with media overlays goes back to the text being read when the reader moved to another resource, as with speech, instead of staying there
+- Read aloud started from a locator with an HTML id, such as a table of contents link's, starts from its element instead of the start of its resource, with speech and media overlays, as from a CSS selector: speech starts at the first utterance in or after it when none has its selector
+- Speech starting from a locator's text finds it when it runs over several utterances, such as a paragraph starting with a short sentence, instead of starting from the start of its resource
+
+## [2.20.0-beta.1] – 2026-12-16
+
+### Added
+
+- `firstVisibleElementLocator()` on `VisualNavigator`, resolving to the locator of the first content element on screen, as in the Kotlin and Swift toolkits. `EpubNavigator` and `WebPubNavigator` resolve the first block element visible in reflowable resources, with its CSS selector and text, and fixed layouts and the other navigators the current locator
+
+### Changed
+
+- **Breaking:** `MediaOverlays.clipFor(locator)` resolves asynchronously, and finds the clip of any element a locator's CSS selector selects, such as the one `firstVisibleElementLocator()` returns: the first clip in, containing or following it, read from its resource, else the first clip of the next resource with one. A locator without a clip of its own, or without a CSS selector, resolves to the first clip of its resource or of the next one with one, and a locator in one of the audio files to the clip heard at its time
+- `MediaOverlayNavigator.play(locator)` starts from the clip `clipFor` resolves
+- `MediaOverlays.load()` fetches only media overlays, never a text-only Guided Navigation document listed before them
+
+## [2.20.0-beta.0] – 2026-12-15
+
+### Added
+
+- `applyClassNames(classNames, group)` on `EpubNavigator` and `WebPubNavigator`, adding class names to what locators target in the displayed resources, through the injectables' `ClassNames` module, and removing them, in groups like decorations
+- `MediaOverlays`, the audio reading order of a publication's media overlays: the clips synchronizing audio with text, each media overlay in the order the reading order first reaches it and its clips in its own order, and `audioPublication()` to play their audio files as an audiobook with `AudioNavigator`
+- `MediaOverlayNavigator`, playing a publication's media overlays through their audio reading order with an `AudioNavigator`, and reporting the text synchronized with the audio and its text range through `textChanged`. It starts from a locator's clip, with `next()`/`previous()` by text range or clip, and pauses between text ranges with `autoPause` set to `utterance` or a `pauseDuration`
+- `mediaOverlays` read-aloud configuration and `mediaOverlay` preference: read aloud plays the publication's media overlays in place of speech, highlighting and following the text the audio is synchronized with, as it does for speech. `utteranceChanged` gives the text range, or the text outside one, and `wordChanged` the text in a text range. Switching while playing goes on from the same text with the other
+- `classNames` read-aloud preference, effective with media overlays: the publication's `activeClass` goes on the text read, in place of the highlights, and its `playbackActiveClass` on the text's document while playing. When the publication has no `activeClass`, the `mediaOverlayClassNames` read-aloud configuration gives both
+
+### Changed
+
+- Read aloud creates its speech engine once speech is first used, not with the navigator
+- Speech's own read-aloud preferences (`voice`, `pitch`, `format`, `interruptions`, `verbosity`, `skip`, `contextualize`, `language`, `segmentation`, `reconstruct` and `primaryLanguageOverride`) aren't effective while media overlays are read, nor is `autoPause` set to `block`
+
 ## [2.19.1] – 2026-12-11
 
 ### Fixed

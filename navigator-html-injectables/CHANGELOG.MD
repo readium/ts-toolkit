@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [2.12.0-beta.1] – 2026-12-16
+
+### Changed
+
+- Republished against `@readium/guided-navigation@1.7.1-beta.1`/`@readium/shared@2.12.0-beta.1`
+
+## [2.12.0-beta.0] – 2026-12-15
+
+### Added
+
+- `ClassNames` module (`class_names`) adding class names to what a locator targets and removing them, in groups like decorations. Text targets (DOM ranges, text fragments, quotes) have their exact text wrapped in `span` (`tspan` in SVG) elements, unwrapped on removal; other locators target the element of their CSS selector or fragment ids, and `:root` the document element.
+
 ## [2.11.3] – 2026-12-10
 
 ### Changed
