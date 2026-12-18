@@ -86,6 +86,8 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     // When `pauseDuration` counts from before the unit being loaded speaks, as a page turn during the load sets it.
     private loadSince?: number;
     private loadToken = 0;
+    // While speech is moved without speaking only to find a position, its "skip" isn't where reading is.
+    private positioning = false;
     // The token of a wait before resuming, during which the reader can still move away, unlike during a load.
     private waitToken?: number;
     // Settles the pending wait for speech's "ready", which never comes once stopped or destroyed.
@@ -284,7 +286,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
             return true;
         }
         if (!this.unit || !this.units.linkBefore(this.unit)) return false;
-        return this.loadUnit(() => this.units.before(this.unit!), queue => queue.length - 1, !resumes && this.staysPaused());
+        return this.loadUnit(() => this.units.before(this.unit!), queue => this.enteredFromEnd(queue), !resumes && this.staysPaused());
     }
     reattach(): boolean {
         const state = this.state;
@@ -386,6 +388,7 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
             this.armBreak();
         });
         on("skip", () => {
+            if (this.positioning) return;
             this.clearBreak();
             this.progress.reset();
             this.notifyUtterance();
@@ -543,23 +546,47 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     }
 
     // Moves the position playback resumes at by `offset` utterances, staying paused.
-    private async movePaused(paused: PausedPosition, offset: number): Promise<boolean> {
-        const target = (paused.current ? paused.index : paused.index - 1) + offset;
-        if (paused.unit === this.unit) {
-            const queue = this.speech.getContentQueue();
-            if (target >= 0 && target < queue.length) {
-                this.pausedBefore = { unit: paused.unit, index: target, current: true };
-                this.notifyUtterance(queue[target]);
-                return true;
-            }
-            if (target >= queue.length) {
-                if (!this.units.linkAfter(paused.unit)) return false;
-                return this.loadUnit(() => this.units.after(paused.unit), () => target - queue.length, true);
-            }
+    // Moves as speech's next() or previous() would from the paused position, which speech doesn't hold.
+    private async movePaused(paused: PausedPosition, offset: 1 | -1): Promise<boolean> {
+        const from = paused.current ? paused.index : paused.index - 1;
+        if (paused.unit !== this.unit) {
+            // Speech holds another unit, e.g. the page after an awaited turn.
+            if (!await this.loadUnit(() => paused.unit, () => from, true)) return false;
+            return this.pausedBefore ? this.movePaused(this.pausedBefore, offset) : true;
         }
-        if (target >= 0) return this.loadUnit(() => paused.unit, () => target, true);
+        if (this.speech.getState() === "loading") {
+            await this.untilReady();
+            if (this.pausedBefore !== paused) return false;
+        }
+        const target = this.positionedBy(() => this.speech.jumpTo(from) && (offset > 0 ? this.speech.next() : this.speech.previous()));
+        if (target !== undefined) {
+            this.pausedBefore = { unit: paused.unit, index: target, current: true };
+            this.notifyUtterance(this.speech.getContentQueue()[target]);
+            return true;
+        }
+        if (offset > 0) {
+            if (!this.units.linkAfter(paused.unit)) return false;
+            return this.loadUnit(() => this.units.after(paused.unit), () => 0, true);
+        }
         if (!this.units.linkBefore(paused.unit)) return false;
-        return this.loadUnit(() => this.units.before(paused.unit), queue => queue.length + target, true);
+        return this.loadUnit(() => this.units.before(paused.unit), queue => this.enteredFromEnd(queue), true);
+    }
+
+    // Where moving back into a loaded unit from after it lands, as speech's previous() decides.
+    private enteredFromEnd(queue: ReadiumSpeechUtterance[]): number {
+        return this.positionedBy(() => this.speech.jumpTo(queue.length) && this.speech.previous()) ?? queue.length - 1;
+    }
+
+    // Speech's position after `move`, which moves it without speaking, or undefined when it couldn't.
+    private positionedBy(move: () => boolean): number | undefined {
+        this.positioning = true;
+        try {
+            if (!move()) return undefined;
+        } finally {
+            this.positioning = false;
+        }
+        const index = this.speech.getContentQueue().indexOf(this.speech.getCurrentContent()!);
+        return index < 0 ? undefined : index;
     }
 
     // `find` gives the unit once speech is stopped, as finding it may move the navigator.
@@ -743,9 +770,10 @@ export class ReadAloudSpeechManager implements ReadAloudManager {
     }
 
     // Speech can't speak the utterance it's already at, so the first one is played instead.
+    // Speech isn't playing here, so it moves without speaking, then plays from there.
     private speakFrom(index: number) {
-        if (index === 0) this.speech.play();
-        else this.speech.jumpTo(index, true);
+        this.positionedBy(() => this.speech.jumpTo(index));
+        this.speech.play();
     }
 
     // The next utterance is followed to tell whether it starts on another page.

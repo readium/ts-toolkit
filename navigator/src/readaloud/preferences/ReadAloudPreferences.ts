@@ -1,5 +1,5 @@
 import type { GndRole } from "@readium/guided-navigation";
-import { ExtractionFormat, Interruption, LanguageMode, Segmentation, SpeechPreferences, VerbosityPreset, VoicePreference } from "@readium/speech";
+import { ExtractionFormat, Interruption, LanguageMode, NavigationStep, Segmentation, SpeechPreferences, VerbosityPreset, VoicePreference } from "@readium/speech";
 import { ConfigurablePreferences } from "../../preferences/Configurable.ts";
 import { ensureBoolean, ensureDecorationStyle, ensureEnumValue, ensureString } from "../../preferences/guards.ts";
 import { BuiltinDecorationStyle, NamedDecorationStyle } from "../../decorations/index.ts";
@@ -36,6 +36,12 @@ export interface IReadAloudPreferences {
   pauseDuration?: number | null,
   /** A voice id for all content, or one per language */
   voice?: VoicePreference | null,
+  /** How far `next()` moves: to the next utterance, or to the next block */
+  nextStep?: NavigationStep | null,
+  /** How far `previous()` moves: to the previous utterance, or to the start of the current or previous block */
+  previousStep?: NavigationStep | null,
+  /** Structures, from speech's `escapableRoles`, that `next()` and `previous()` move over whole */
+  escapable?: GndRole[] | null,
   autoPause?: ReadAloudAutoPause | null,
   /** BCP 47 tag of the language the publication is actually in, when its metadata is wrong */
   primaryLanguageOverride?: string | null,
@@ -69,6 +75,9 @@ export class ReadAloudPreferences implements ConfigurablePreferences<ReadAloudPr
   reconstruct?: boolean | null;
   pauseDuration?: number | null;
   voice?: VoicePreference | null;
+  nextStep?: NavigationStep | null;
+  previousStep?: NavigationStep | null;
+  escapable?: GndRole[] | null;
   autoPause?: ReadAloudAutoPause | null;
   primaryLanguageOverride?: string | null;
   startInViewport?: boolean | null;
@@ -97,6 +106,9 @@ export class ReadAloudPreferences implements ConfigurablePreferences<ReadAloudPr
     this.reconstruct = speech.reconstruct;
     this.pauseDuration = speech.pauseDuration;
     this.voice = speech.voice;
+    this.nextStep = speech.nextStep;
+    this.previousStep = speech.previousStep;
+    this.escapable = speech.escapable;
     this.autoPause = ensureEnumValue<ReadAloudAutoPause>(preferences.autoPause, ReadAloudAutoPause);
     this.primaryLanguageOverride = ensureString(primaryLanguageOverride);
     this.startInViewport = ensureBoolean(startInViewport);

@@ -1,5 +1,5 @@
 import type { GndRole } from "@readium/guided-navigation";
-import { ExtractionFormat, Interruption, LanguageMode, Segmentation, SpeechSettings, VerbosityPreset, VoicePreference } from "@readium/speech";
+import { ExtractionFormat, Interruption, LanguageMode, NavigationStep, Segmentation, SpeechSettings, VerbosityPreset, VoicePreference } from "@readium/speech";
 import { ConfigurableSettings } from "../../preferences/Configurable.ts";
 import { ReadAloudDefaults } from "./ReadAloudDefaults.ts";
 import { ReadAloudAutoPause, ReadAloudDecorationStyle, ReadAloudPreferences } from "./ReadAloudPreferences.ts";
@@ -15,6 +15,9 @@ export class ReadAloudSettings implements ConfigurableSettings {
   reconstruct: boolean;
   pauseDuration: number;
   voice: VoicePreference | null;
+  nextStep: NavigationStep;
+  previousStep: NavigationStep;
+  escapable: GndRole[];
   autoPause: ReadAloudAutoPause;
   primaryLanguageOverride: string | null;
   startInViewport: boolean;
@@ -44,6 +47,9 @@ export class ReadAloudSettings implements ConfigurableSettings {
     this.reconstruct = speech.reconstruct;
     this.pauseDuration = speech.pauseDuration;
     this.voice = speech.voice;
+    this.nextStep = speech.nextStep;
+    this.previousStep = speech.previousStep;
+    this.escapable = speech.escapable;
     this.autoPause = preferences.autoPause ?? defaults.autoPause;
     this.primaryLanguageOverride = preferences.primaryLanguageOverride ?? defaults.primaryLanguageOverride;
     this.startInViewport = preferences.startInViewport ?? defaults.startInViewport;

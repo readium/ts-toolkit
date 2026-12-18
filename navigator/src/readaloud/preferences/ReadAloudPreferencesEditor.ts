@@ -12,6 +12,7 @@ import type {
   ExtractionFormat,
   Interruption,
   LanguageMode,
+  NavigationStep,
   Segmentation,
   VerbosityPreset,
   VoicePreference
@@ -166,6 +167,20 @@ export class ReadAloudPreferencesEditor implements IPreferencesEditor {
 
   get voice(): SpeechPreference<VoicePreference> {
     return this.speechOnly(this.speech.voice, options => new SpeechPreference(options));
+  }
+
+  get nextStep(): SpeechEnumPreference<NavigationStep> {
+    const preference = this.speech.nextStep;
+    return this.speechOnly(preference, options => new SpeechEnumPreference({ ...options, supportedValues: preference.supportedValues }));
+  }
+
+  get previousStep(): SpeechEnumPreference<NavigationStep> {
+    const preference = this.speech.previousStep;
+    return this.speechOnly(preference, options => new SpeechEnumPreference({ ...options, supportedValues: preference.supportedValues }));
+  }
+
+  get escapable(): StringArrayPreference {
+    return this.speechOnly(this.speech.escapable, options => new StringArrayPreference(options));
   }
 
   get autoPause(): EnumPreference<ReadAloudAutoPause> {
