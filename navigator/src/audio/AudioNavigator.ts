@@ -1,4 +1,4 @@
-import { Link, Locator, LocatorLocations, Publication, Timeline, TimelineItem, getTime as locatorTime } from "@readium/shared";
+import { Link, Locator, LocatorLocations, Publication, Timeline, TimelineItem, getTime as locatorTime, parseNptTime } from "@readium/shared";
 import { MediaNavigator, IContentProtectionConfig, IKeyboardPeripheralsConfig, KeyboardPeripheralEventData } from "../Navigator.ts";
 import { Configurable } from "../preferences/Configurable.ts";
 import { WebAudioEngine, PlaybackState, AudioMseLoaderFactory } from "./engine/index.ts";
@@ -710,7 +710,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private scheduleTimelineItemPause(): void {
         this.clearTimelineItemPause();
         if (this._settings.autoPause !== AudioAutoPause.timelineItem) return;
-        const start = this.pub.timeline.nextStartTime(this.currentLocation.href, this.currentTime);
+        const start = this.nextTimelineItemStart();
         if (start === undefined) return;
         const delay = (start - this.currentTime) / this._settings.playbackRate * 1000;
         this._timelineItemPause = setTimeout(() => {
@@ -720,6 +720,36 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             this.pause();
             this.seek(start);
         }, Math.max(0, delay));
+    }
+
+    /** The earliest start, after the current time, of a timeline item in this track: where `locate()` reaches another item. */
+    private nextTimelineItemStart(): number | undefined {
+        const href = this.currentLocation.href.split("#")[0];
+        const time = this.currentTime;
+        let next: number | undefined;
+        const visit = (items: TimelineItem[]) => {
+            for (const item of items) {
+                const start = this.timelineItemStart(item, href);
+                if (start !== undefined && start > time && (next === undefined || start < next)) next = start;
+                if (item.children) visit(item.children);
+            }
+        };
+        visit(this.pub.timeline.items);
+        return next;
+    }
+
+    // A reference without a resource, e.g. "#t=60" in a single-track publication, is in the current track.
+    private timelineItemStart(item: TimelineItem, href: string): number | undefined {
+        for (const reference of item.references) {
+            const hashIndex = reference.indexOf("#");
+            const referenceHref = hashIndex >= 0 ? reference.slice(0, hashIndex) : reference;
+            if ((referenceHref || href) !== href) continue;
+            const fragment = hashIndex >= 0 ? reference.slice(hashIndex + 1) : undefined;
+            if (!fragment) return 0;
+            const match = fragment.match(/(?:^|&)t=([^&]+)/);
+            return match ? parseNptTime(match[1]) : undefined;
+        }
+        return undefined;
     }
 
     private clearTimelineItemPause(): void {
