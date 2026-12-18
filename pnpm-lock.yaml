@@ -136,8 +136,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@readium/speech':
-        specifier: ^0.27.0
-        version: 0.27.0(typescript@5.9.3)
+        specifier: ^0.28.0-beta.0
+        version: 0.28.0-beta.0(typescript@5.9.3)
     devDependencies:
       '@readium/css':
         specifier: ^2.0.5
@@ -1218,8 +1218,8 @@ packages:
   '@readium/css@2.0.5':
     resolution: {integrity: sha512-rQWeDFSS9UfRTFFdWIhlko0jtkL9dOfNTqFjgMumlguromsyHC9/lGmbWDde7deEeE5ns+yBOSGKixMU0wqZ4A==}
 
-  '@readium/speech@0.27.0':
-    resolution: {integrity: sha512-84ipb7Mmf1P6leFcZSU4BsxosUTUJCjylfV1XNy3bdR1CETcvquHNGRizDsXsJ5Ns8P4MKt6tSY88n4CO6T9vw==}
+  '@readium/speech@0.28.0-beta.0':
+    resolution: {integrity: sha512-cGNT0UEfxdTcZaMZkPKVtaYxC3tXjY3NoNpy4H+U97hqpv+dD3d7DNKNqhDJQN6Yw/4LHi+CmSjWLyurxuthxQ==}
     engines: {node: '>=24'}
 
   '@rollup/rollup-android-arm-eabi@4.55.2':
@@ -3987,7 +3987,7 @@ snapshots:
 
   '@readium/css@2.0.5': {}
 
-  '@readium/speech@0.27.0(typescript@5.9.3)':
+  '@readium/speech@0.28.0-beta.0(typescript@5.9.3)':
     dependencies:
       '@readium/decorator': link:decorator
       '@readium/guided-navigation': link:guided-navigation

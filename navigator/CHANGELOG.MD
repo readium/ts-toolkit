@@ -5,11 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
-## [Unreleased]
+## [2.20.0-beta.5] – 2026-12-18
 
 ### Added
 
-- `nextStep`, `previousStep` and `escapable` read-aloud preferences from `@readium/speech`: how far `next()` and `previous()` move with speech, and the structures they move over whole, also after an auto-pause and across reading units
+- `nextStep`, `previousStep` and `escapable` read-aloud preferences from `@readium/speech`: how far `next()` and `previous()` move with speech, and the structures they move over whole, also after an auto-pause and across reading units. `NavigationStep`, `navigationSteps` and `escapableRoles` are exported, the values they take
 
 ## [2.20.0-beta.4] – 2026-12-18
 
