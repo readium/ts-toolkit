@@ -153,7 +153,8 @@ export class FXLFrameManager {
     }
 
     update(page?: Page) {
-        if(!this.loaded) return;
+        // `loaded` turns true once the URL changes, which can be before the document has a body
+        if(!this.loaded || !this.frame.contentWindow!.document.body) return;
         const dimensions = this.loadPageSize();
         const ratio = Math.min(this.wrapper.clientWidth / dimensions.width, this.wrapper.clientHeight / dimensions.height);
         if(isTypedOMSupported()) {
