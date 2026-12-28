@@ -53,4 +53,22 @@ describe('URITemplate Tests', () => {
 
     expect(parameters).toEqual(parametersParsed);
   });
+
+  it('expand appends form-style continuations', () => {
+    const template = new URITemplate('/search{?query}{&author,page}');
+    expect(template.parameters).toEqual(new Set(['query', 'author', 'page']));
+    expect(
+      template.expand({ query: 'Jules Verne', author: 'a&b', page: '2' })
+    ).toEqual('/search?query=Jules%20Verne&author=a%26b&page=2');
+  });
+
+  it('expand leaves out variables without a value', () => {
+    const search = new URITemplate('/search{?query,title,author}');
+    expect(search.expand({ query: 'verne' })).toEqual('/search?query=verne');
+    expect(search.expand({ author: 'verne' })).toEqual('/search?author=verne');
+    expect(search.expand({})).toEqual('/search');
+    expect(new URITemplate('/url{x,y,z}').expand({ x: 'a', z: 'c' })).toEqual(
+      '/urla,c'
+    );
+  });
 });

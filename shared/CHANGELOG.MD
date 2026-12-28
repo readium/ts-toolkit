@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`, but breaking changes can ship in minor versions (marked **Breaking:**). Patch versions never contain breaking changes.
 
+## [Unreleased]
+
+### Fixed
+
+- `URITemplate.expand` and `Link.expandTemplate` support form-style continuations such as `{&page}`, and leave out variables without a value instead of keeping their separator
+
 ## [2.11.0] – 2026-12-10
 
 ### Added
