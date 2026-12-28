@@ -27,7 +27,7 @@ export class URITemplate {
    * List of URI template parameter keys, if the [Link] is templated.
    */
   private getParameters(uri: string): Set<string> {
-    const regex = /\{\??([^}]+)\}/g;
+    const regex = /\{[?&]?([^}]+)\}/g;
     const match = uri.match(regex);
     if (match) {
       return new Set(
@@ -42,42 +42,29 @@ export class URITemplate {
   }
 
   /** Expands the URI by replacing the template variables by the given parameters.
-   *  Any extra parameter is appended as query parameters.
+   *  Variables without a value are left out, along with their separator.
    *  See RFC 6570 on URI template: https://tools.ietf.org/html/rfc6570
    */
   public expand(parameters: { [param: string]: string }): string {
-    const expandSimpleString = (string: string): string => {
-      return string
-        .split(',')
-        .map(parameter => {
-          const parameterValue = parameters[parameter];
-          return parameterValue ? encodeURIComponent(parameterValue) : '';
-        })
-        .join(',');
-    };
-
-    const expandFormStyle = (string: string): string => {
-      return (
-        '?' +
-        string
+    return this.uri.replace(
+      /\{([?&]?)([^}]+)\}/g,
+      (_match, operator: string, variables: string) => {
+        const names = variables
           .split(',')
-          .map(expression => {
-            const parameter = expression.split('=')[0];
-            const parameterValue = parameters[parameter];
-            if (parameterValue) {
-              return `${parameter}=${encodeURIComponent(parameterValue)}`;
-            } else {
-              return '';
-            }
-          })
-          .join('&')
-      );
-    };
+          .map(name => name.trim())
+          .filter(name => parameters[name]);
 
-    return this.uri.replace(/\{(\??)([^}]+)\}/g, (...groups: Array<string>) => {
-      return !groups[1]
-        ? expandSimpleString(groups[2])
-        : expandFormStyle(groups[2]);
-    });
+        if (!operator) {
+          return names.map(name => encodeURIComponent(parameters[name])).join(',');
+        }
+
+        return names
+          .map(
+            (name, i) =>
+              `${i === 0 ? operator : '&'}${name}=${encodeURIComponent(parameters[name])}`
+          )
+          .join('');
+      }
+    );
   }
 }
