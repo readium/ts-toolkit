@@ -124,8 +124,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private _load: TrackLoad | null = null;
     private _hasLoadedInitialTrack: boolean = false;
     private _isStalled: boolean = false;
-    /** Set by destroy(); stops the deferred initial load from touching a dead instance. */
-    private _destroyed: boolean = false;
+    private readonly _lifetime = new AbortController();
     private _stalledWatchdog: ReturnType<typeof setInterval> | null = null;
     private _stalledCheckTime: number = 0;
 
@@ -238,10 +237,14 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
             // Defer the initial load until the host has prepared the element
             // (e.g. attached MediaKeys for EME) so no media data is fetched or
             // decoded before protection is in place.
-            if (this._destroyed) return;
             Promise.resolve()
-                .then(() => configuration.mediaElementSetup!(this.pool.audioEngine.getMediaElement()))
-                .catch((error) => { this.listeners.error(error, this.currentLocator); })
+                .then(() => {
+                    if (this._lifetime.signal.aborted) return;
+                    return configuration.mediaElementSetup!(this.pool.audioEngine.getMediaElement());
+                })
+                .catch((error) => {
+                    if (!this._lifetime.signal.aborted) this.listeners.error(error, this.currentLocator);
+                })
                 .then(startInitialLoad);
         } else {
             startInitialLoad();
@@ -253,7 +256,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         // The navigator may have been destroyed while an async
         // mediaElementSetup was pending (React StrictMode does this in dev) —
         // don't start loading media on the orphaned element.
-        if (this._destroyed) return;
+        if (this._lifetime.signal.aborted) return;
 
         this.pool.setCurrentAudio(trackIndex, "forward");
 
@@ -266,7 +269,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         // finishes replaces the load; it then neither seeks nor plays.
         this.waitForLoadedAndSeeked(initialTime, load)
             .then(() => {
-                if (!this._destroyed) this._setupRemotePlayback();
+                if (!this._lifetime.signal.aborted) this._setupRemotePlayback();
                 this.finishLoad(load, { trackLoaded: true });
             })
             .catch(() => {
@@ -478,6 +481,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     private waitForLoadedAndSeeked(seekTime: number, load: TrackLoad): Promise<void> {
         return new Promise<void>((resolve, reject) => {
             const cleanup = () => {
+                this._lifetime.signal.removeEventListener("abort", done);
                 this.pool.audioEngine.off("canplaythrough", onReady);
                 this.pool.audioEngine.off("seeked", done);
                 this.pool.audioEngine.off("error", onError);
@@ -516,6 +520,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 proceed();
             };
 
+            this._lifetime.signal.addEventListener("abort", done);
             this.pool.audioEngine.on("error", onError);
 
             if (this.pool.audioEngine.isLoaded()) {
@@ -558,7 +563,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
                 }
                 throw error;
             }
-            if (this._destroyed) return;
+            if (this._lifetime.signal.aborted) return;
             if (wasAutoPlay && !this._settings.autoPlay) {
                 // The listener turned autoPlay off; stop whichever load is current.
                 this.pause();
@@ -722,6 +727,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
      * false if the load failed or a newer one replaced it.
      */
     private async loadTrack(locator: Locator, load: TrackLoad): Promise<boolean> {
+        if (this._lifetime.signal.aborted) return false;
         try {
             locator = this.ensureLocatorLocations(locator);
             const href = locator.href.split("#")[0];
@@ -771,7 +777,7 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     play(): void {
-        if (this._destroyed) return;
+        if (this._lifetime.signal.aborted) return;
         // Playback starts once the track has loaded; play events are ignored until then, so
         // report the pending play here.
         if (this._load) {
@@ -870,9 +876,10 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
         }
         const remote = this.remotePlayback;
         if (!remote) return;
-        remote.onconnecting = () => this.listeners.remotePlaybackStateChanged("connecting");
-        remote.onconnect    = () => this.listeners.remotePlaybackStateChanged("connected");
-        remote.ondisconnect = () => this.listeners.remotePlaybackStateChanged("disconnected");
+        const options = { signal: this._lifetime.signal };
+        remote.addEventListener("connecting", () => this.listeners.remotePlaybackStateChanged("connecting"), options);
+        remote.addEventListener("connect", () => this.listeners.remotePlaybackStateChanged("connected"), options);
+        remote.addEventListener("disconnect", () => this.listeners.remotePlaybackStateChanged("disconnected"), options);
     }
 
     private destroyMediaSession(): void {
@@ -887,8 +894,9 @@ export class AudioNavigator extends MediaNavigator implements Configurable<Audio
     }
 
     destroy(): void {
-        this._destroyed = true;
+        if (this._lifetime.signal.aborted) return;
         this._load = null;
+        this._lifetime.abort();
         this.stopPositionPolling();
         this._stopStalledWatchdog();
         this.destroyMediaSession();

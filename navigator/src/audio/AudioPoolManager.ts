@@ -138,7 +138,6 @@ export class AudioPoolManager {
     }
 
     destroy(): void {
-        this.audioEngine.stop();
         this.audioEngine.destroy();
         for (const [, element] of this.pool) {
             element.removeAttribute("src");

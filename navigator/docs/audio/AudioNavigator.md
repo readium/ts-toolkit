@@ -42,7 +42,9 @@ Finally, `AudioNavigator` implements a `Configurable` interface, so that it can 
 
 ### Destroy
 
-To destroy the `AudioNavigator` instance, you can call the `destroy` method. This method takes no arguments and cleans up all resources.
+Call `destroy()` when closing an audiobook. It stops playback, releases the current and preloaded audio sources, removes the navigator's listeners and closes its Web Audio context if one was created.
+
+Remove any listeners your app added directly to the media element or its Remote Playback object, and cancel any [device availability watches](./RemotePlayback.md#watching-device-availability) your app started.
 
 ```js
 navigator.destroy();

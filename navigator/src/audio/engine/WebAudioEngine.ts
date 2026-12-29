@@ -15,6 +15,7 @@ export class WebAudioEngine implements AudioEngine {
   public readonly playback: Playback;
   private audioContext: AudioContext | null = null;
   private mediaElement: HTMLAudioElement;
+  private readonly lifetime = new AbortController();
   private sourceNode: MediaElementAudioSourceNode | null = null;
   private gainNode: GainNode | null = null;
   private listeners: { [event: string]: EventCallback[] } = {};
@@ -57,22 +58,22 @@ export class WebAudioEngine implements AudioEngine {
     // crossOrigin is set lazily in activateWebAudio() only when the worklet is needed
     this.mediaElement = document.createElement("audio");
 
-    // Event listeners (to report the client app about some async events)
-    this.mediaElement.addEventListener("canplaythrough", this.boundOnCanPlayThrough);
-    this.mediaElement.addEventListener("timeupdate", this.boundOnTimeUpdate);
-    this.mediaElement.addEventListener("error", this.boundOnError);
-    this.mediaElement.addEventListener("ended", this.boundOnEnded);
-    this.mediaElement.addEventListener("stalled", this.boundOnStalled);
-    this.mediaElement.addEventListener("emptied", this.boundOnEmptied);
-    this.mediaElement.addEventListener("suspend", this.boundOnSuspend);
-    this.mediaElement.addEventListener("waiting", this.boundOnWaiting);
-    this.mediaElement.addEventListener("loadedmetadata", this.boundOnLoadedMetadata);
-    this.mediaElement.addEventListener("seeking", this.boundOnSeeking);
-    this.mediaElement.addEventListener("seeked", this.boundOnSeeked);
-    this.mediaElement.addEventListener("play", this.boundOnPlay);
-    this.mediaElement.addEventListener("playing", this.boundOnPlaying);
-    this.mediaElement.addEventListener("pause", this.boundOnPause);
-    this.mediaElement.addEventListener("progress", this.boundOnProgress);
+    const options = { signal: this.lifetime.signal };
+    this.mediaElement.addEventListener("canplaythrough", this.boundOnCanPlayThrough, options);
+    this.mediaElement.addEventListener("timeupdate", this.boundOnTimeUpdate, options);
+    this.mediaElement.addEventListener("error", this.boundOnError, options);
+    this.mediaElement.addEventListener("ended", this.boundOnEnded, options);
+    this.mediaElement.addEventListener("stalled", this.boundOnStalled, options);
+    this.mediaElement.addEventListener("emptied", this.boundOnEmptied, options);
+    this.mediaElement.addEventListener("suspend", this.boundOnSuspend, options);
+    this.mediaElement.addEventListener("waiting", this.boundOnWaiting, options);
+    this.mediaElement.addEventListener("loadedmetadata", this.boundOnLoadedMetadata, options);
+    this.mediaElement.addEventListener("seeking", this.boundOnSeeking, options);
+    this.mediaElement.addEventListener("seeked", this.boundOnSeeked, options);
+    this.mediaElement.addEventListener("play", this.boundOnPlay, options);
+    this.mediaElement.addEventListener("playing", this.boundOnPlaying, options);
+    this.mediaElement.addEventListener("pause", this.boundOnPause, options);
+    this.mediaElement.addEventListener("progress", this.boundOnProgress, options);
 
     //Set the start time
     this.mediaElement.currentTime = this.playback.state.currentTime;
@@ -370,11 +371,16 @@ export class WebAudioEngine implements AudioEngine {
       } else {
         // Activate Web Audio graph first, then attach the worklet
         this.activateWebAudio().then(() => {
+          if (this.lifetime.signal.aborted) return;
           if (!this.worklet) {
             PreservePitchWorklet.createWorklet({
               ctx: this.getOrCreateAudioContext(),
               pitchFactor: 1.0
             }).then(worklet => {
+              if (this.lifetime.signal.aborted) {
+                worklet.destroy();
+                return;
+              }
               // Rewire: sourceNode → workletNode → gainNode
               if (this.sourceNode) this.sourceNode.disconnect();
               this.worklet = worklet;
@@ -415,7 +421,8 @@ export class WebAudioEngine implements AudioEngine {
    * No-ops if Web Audio is already active.
    */
   private async activateWebAudio(): Promise<void> {
-    if (this.webAudioActive) return;
+    const { signal } = this.lifetime;
+    if (signal.aborted || this.webAudioActive) return;
 
     if (this.usesMse) {
       // blob: MediaSource URLs are same-origin — no CORS reload required
@@ -447,20 +454,23 @@ export class WebAudioEngine implements AudioEngine {
 
     try {
       await new Promise<void>((resolve, reject) => {
-        const onReady = () => {
+        const cleanup = () => {
           this.mediaElement.removeEventListener("canplaythrough", onReady);
           this.mediaElement.removeEventListener("error", onFail);
-          resolve();
+          signal.removeEventListener("abort", onReady);
         };
+        const onReady = () => { cleanup(); resolve(); };
         const onFail = () => {
-          this.mediaElement.removeEventListener("canplaythrough", onReady);
-          this.mediaElement.removeEventListener("error", onFail);
+          cleanup();
           reject(new Error("Audio reload with CORS failed — server may not send Access-Control-Allow-Origin"));
         };
         this.mediaElement.addEventListener("canplaythrough", onReady);
         this.mediaElement.addEventListener("error", onFail);
+        signal.addEventListener("abort", onReady);
       });
+      if (signal.aborted) return;
     } catch (err) {
+      if (signal.aborted) return;
       // Roll back to non-CORS mode so the element remains playable.
       // crossOrigin = "" still maps to "anonymous"; remove the attribute entirely
       // to disable CORS on the reload.
@@ -471,10 +481,13 @@ export class WebAudioEngine implements AudioEngine {
         await new Promise<void>(resolve => {
           const onReady = () => {
             this.mediaElement.removeEventListener("canplaythrough", onReady);
+            signal.removeEventListener("abort", onReady);
             resolve();
           };
           this.mediaElement.addEventListener("canplaythrough", onReady);
+          signal.addEventListener("abort", onReady);
         });
+        if (signal.aborted) return;
         this.mediaElement.currentTime = currentTime;
         if (this.wantsPlay) await this.play();
       } else {
@@ -583,8 +596,9 @@ export class WebAudioEngine implements AudioEngine {
         this.mediaElement.removeEventListener("canplaythrough", onReady);
         this.mediaElement.removeEventListener("error", onFail);
       };
-      this.mediaElement.addEventListener("canplaythrough", onReady);
-      this.mediaElement.addEventListener("error", onFail);
+      const options = { signal: this.lifetime.signal };
+      this.mediaElement.addEventListener("canplaythrough", onReady, options);
+      this.mediaElement.addEventListener("error", onFail, options);
     } else {
       this.mediaElement.src = href;
       this.mediaElement.load();
@@ -598,12 +612,20 @@ export class WebAudioEngine implements AudioEngine {
     return this.mediaElement;
   }
 
-  /**
-   * Releases loader resources (in-flight fetches, MediaSource object URL).
-   * The media element itself is left intact.
-   */
+  /** Release the playback element, its listeners and any Web Audio graph. */
   public destroy(): void {
+    if (this.lifetime.signal.aborted) return;
+    this.lifetime.abort();
+    this.listeners = {};
+    this.stop();
+    this.isLoadingValue = false;
+    this.isLoadedValue = false;
     this.mseLoader?.destroy();
     this.mseLoader = null;
+    this.tearDownWebAudio();
+    void this.audioContext?.close();
+    this.audioContext = null;
+    this.mediaElement.removeAttribute("src");
+    this.mediaElement.load();
   }
 }
