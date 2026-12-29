@@ -66,6 +66,8 @@ navigator.load().then(() => {
 
 To destroy the `EpubNavigator` instance, you can call the async `destroy` method. This method takes no arguments and returns a promise that resolves when the instance is destroyed.
 
+Call `destroy()` even if your app has already removed the reader container from the document. Both `EpubNavigator` and `WebPubNavigator` use it to release the loaded frames and their event listeners.
+
 ```js
 navigator.destroy().then(() => {
   console.log('Instance destroyed');

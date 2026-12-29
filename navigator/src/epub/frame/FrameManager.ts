@@ -159,7 +159,7 @@ export class FrameManager {
         // Return focus to the parent document so keyboard events aren't silently
         // swallowed by a hidden iframe whose comms channel has been halted.
         this.frame.blur();
-        if(this.frame.parentElement) {
+        if(this.frame.isConnected) {
             if(this.comms === undefined || !this.comms.ready) return;
             return new Promise((res, _) => {
                 this.comms?.send("unfocus", undefined, (_: boolean) => {
