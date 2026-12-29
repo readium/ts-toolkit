@@ -251,7 +251,7 @@ export class FXLFrameManager {
     }
 
     private async unfocusNow(): Promise<void> {
-        if(this.frame.parentElement) {
+        if(this.frame.isConnected) {
             // A halted channel no longer receives acks
             if(this.comms === undefined || !this.comms.ready) return;
             // Return focus to the parent document so keyboard events aren't silently

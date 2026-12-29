@@ -155,7 +155,7 @@ export class WebPubFrameManager {
         this.frame.style.pointerEvents = "none";
         this.hidden = true;
 
-        if(this.frame.parentElement) {
+        if(this.frame.isConnected) {
             if(this.comms === undefined || !this.comms.ready) return;
             return new Promise((res, _) => {
                 this.comms?.send("unfocus", undefined, (_: boolean) => {
