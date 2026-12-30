@@ -51,6 +51,7 @@ export class FXLFrameManager {
         this.frame.scrolling = "no";
         this.frame.style.visibility = "hidden";
         this.frame.ariaHidden = "true";
+        this.frame.inert = true;
         this.frame.style.display = "none";
         this.frame.style.position = "absolute";
         this.frame.style.pointerEvents = "none";
@@ -219,6 +220,7 @@ export class FXLFrameManager {
         this.deselect();
         this.frame.style.visibility = "hidden";
         this.frame.ariaHidden = "true";
+        this.frame.inert = true;
         this.frame.style.pointerEvents = "none";
         this.frame.classList.add("blank");
         this.frame.classList.remove("loaded");
@@ -251,6 +253,7 @@ export class FXLFrameManager {
     }
 
     private async unfocusNow(): Promise<void> {
+        this.frame.inert = true;
         if(this.frame.parentElement) {
             // A halted channel no longer receives acks
             if(this.comms === undefined || !this.comms.ready) return;
@@ -357,6 +360,8 @@ export class FXLFrameManager {
 
     async activate(): Promise<void> {
         return this.serialize(() => new Promise<void>((res, _) => {
+            // Preloaded pages are shown for layout, but only the active spread is interactive.
+            this.frame.inert = false;
             if(!this.comms?.ready) return res(); // TODO: investigate when this is the case
             this.comms?.send("activate", undefined, () => {
                 res();

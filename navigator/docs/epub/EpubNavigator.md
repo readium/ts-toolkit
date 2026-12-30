@@ -2,6 +2,8 @@
 
 `EpubNavigator` follows the [Readium Architecture](https://readium.org/architecture/) and implements `VisualNavigator` and `Configurable` interfaces.
 
+In fixed-layout EPUBs, only pages in the current spread participate in keyboard navigation. Preloaded pages remain inert until they become active.
+
 ## Instantiation, Loading, and Destruction
 
 `EpubNavigator` won’t load anything on instantiation. You have to call method `load` to display the publication and navigate through it.
